@@ -1,5 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
-import { parseBlocks, type Block } from "@/lib/cms/blocks";
+import {
+  parseBlocks,
+  parseHeroBox,
+  parseHeroOverlay,
+  type Block,
+  type HeroBox,
+  type HeroOverlay,
+} from "@/lib/cms/blocks";
 
 export interface Page {
   id: string;
@@ -7,13 +14,15 @@ export interface Page {
   title: string;
   blocks: Block[];
   heroImagePath: string | null;
+  heroBox: HeroBox;
+  heroOverlay: HeroOverlay;
 }
 
 export async function fetchPage(slug: string): Promise<Page | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("pages")
-    .select("id, slug, title, blocks, hero_image_path")
+    .select("id, slug, title, blocks, hero_image_path, hero_box, hero_overlay")
     .eq("slug", slug)
     .maybeSingle();
 
@@ -25,6 +34,8 @@ export async function fetchPage(slug: string): Promise<Page | null> {
     title: data.title,
     blocks: parseBlocks(data.blocks),
     heroImagePath: data.hero_image_path,
+    heroBox: parseHeroBox(data.hero_box),
+    heroOverlay: parseHeroOverlay(data.hero_overlay),
   };
 }
 

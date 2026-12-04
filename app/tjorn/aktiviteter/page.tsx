@@ -17,7 +17,7 @@ export default async function AktiviteterPage() {
   const [{ data: activities }, user, page] = await Promise.all([
     supabase
       .from("activities")
-      .select("id, title, description, starts_at, ends_at, location")
+      .select("id, slug, title, description, lead, starts_at, ends_at, location, cover_image_path")
       .order("starts_at", { ascending: true }),
     getUserWithRole(),
     fetchPage("aktiviteter"),
@@ -26,7 +26,7 @@ export default async function AktiviteterPage() {
   const editing = canEdit(user);
   const rows = (activities ?? []) as Pick<
     ActivityRow,
-    "id" | "title" | "description" | "starts_at" | "ends_at" | "location"
+    "id" | "slug" | "title" | "description" | "lead" | "starts_at" | "ends_at" | "location" | "cover_image_path"
   >[];
 
   const title = page ? findBlock<HeadingBlock>(page.blocks, "akt-h1") : null;

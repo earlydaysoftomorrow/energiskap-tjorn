@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export const TOOL_LINKS = [
   {
@@ -57,30 +60,38 @@ export const TOOL_LINKS = [
   },
 ];
 
+function isActive(pathname: string | null, href: string): boolean {
+  if (!pathname) return false;
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
 export function BottomTools() {
+  const pathname = usePathname();
   return (
     <nav
       aria-label="Appverktyg"
       className="md:hidden fixed bottom-0 left-0 right-0 bg-skin-ink text-skin-cream px-3 pt-2.5 pb-4 flex items-center justify-around gap-1 z-30"
     >
-      {TOOL_LINKS.map((l) => (
-        <Link
-          key={l.href}
-          href={l.href}
-          className="flex-1 flex flex-col items-center gap-1 py-2 text-skin-cream no-underline"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            className="text-skin-accent"
+      {TOOL_LINKS.map((l) => {
+        const active = isActive(pathname, l.href);
+        return (
+          <Link
+            key={l.href}
+            href={l.href}
+            aria-current={active ? "page" : undefined}
+            className={`flex-1 flex flex-col items-center gap-1 py-2 no-underline rounded-[12px] ${
+              active ? "bg-skin-accent/15" : ""
+            }`}
           >
-            {l.icon}
-          </svg>
-          <span className="text-[10.5px] font-medium">{l.label}</span>
-        </Link>
-      ))}
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" className="text-skin-accent">
+              {l.icon}
+            </svg>
+            <span className={`text-[10.5px] ${active ? "font-semibold text-skin-accent" : "font-medium text-skin-cream"}`}>
+              {l.label}
+            </span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

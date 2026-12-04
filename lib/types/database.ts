@@ -1,5 +1,5 @@
 // Auto-generated types land here via `npm run types:generate`.
-// Minimal hand-written shape for the schema we author in 0002–0004 — replace
+// Minimal hand-written shape for the schema we author in 0002–0005 — replace
 // with generated output once the Supabase project exists.
 
 export type Role = "member" | "editor" | "admin";
@@ -26,6 +26,8 @@ export interface PageRow {
   title: string;
   blocks: unknown;
   hero_image_path: string | null;
+  hero_box: unknown;
+  hero_overlay: unknown;
   updated_by: string | null;
   updated_at: string;
   created_at: string;
@@ -80,6 +82,9 @@ export interface ActivityRow {
   slug: string | null;
   title: string;
   description: string;
+  lead: string;
+  body_blocks: unknown;
+  cover_image_path: string | null;
   starts_at: string;
   ends_at: string | null;
   location: string | null;

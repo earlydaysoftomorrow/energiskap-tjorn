@@ -1,13 +1,18 @@
+import Link from "next/link";
+import { transformedUrl } from "@/lib/media/storage";
 import type { ActivityRow } from "@/lib/types/database";
 
 interface Props {
-  activities: Pick<ActivityRow, "id" | "title" | "description" | "starts_at" | "ends_at" | "location">[];
+  activities: Pick<
+    ActivityRow,
+    "id" | "slug" | "title" | "description" | "lead" | "starts_at" | "ends_at" | "location" | "cover_image_path"
+  >[];
 }
 
 const WEEKDAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
 const MONTHS = [
-  "januari","februari","mars","april","maj","juni",
-  "juli","augusti","september","oktober","november","december",
+  "januari", "februari", "mars", "april", "maj", "juni",
+  "juli", "augusti", "september", "oktober", "november", "december",
 ];
 
 function groupByDay(acts: Props["activities"]) {
@@ -45,9 +50,7 @@ export function CalendarView({ activities }: Props) {
         return (
           <section key={key}>
             <div className="flex items-baseline gap-3 mb-4 pb-3 border-b border-skin-border">
-              <div className="font-serif text-3xl font-semibold text-skin-ink">
-                {d.getDate()}
-              </div>
+              <div className="font-serif text-3xl font-semibold text-skin-ink">{d.getDate()}</div>
               <div>
                 <div className="text-xs font-semibold text-skin-primary uppercase tracking-[0.06em]">
                   {WEEKDAYS[(d.getDay() + 6) % 7]}
@@ -61,14 +64,18 @@ export function CalendarView({ activities }: Props) {
               {items.map((a) => {
                 const t = new Date(a.starts_at);
                 const timeLabel = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
-                return (
-                  <li
-                    key={a.id}
-                    className="bg-skin-surface border border-skin-border rounded-[14px] p-4 md:p-5 flex gap-4 items-start"
+                const cover = transformedUrl(a.cover_image_path, { width: 160, height: 120, resize: "cover" });
+                const body = (
+                  <div
+                    className="bg-skin-surface border border-skin-border rounded-[14px] p-4 md:p-5 flex gap-4 items-start no-underline"
                   >
                     <div className="flex-shrink-0 font-mono text-sm text-skin-primary font-semibold min-w-[48px]">
                       {timeLabel}
                     </div>
+                    {cover && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={cover} alt="" className="w-20 h-16 object-cover rounded-[8px] flex-shrink-0" />
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="font-serif text-[18px] font-semibold text-skin-ink leading-[1.3]">
                         {a.title}
@@ -76,12 +83,23 @@ export function CalendarView({ activities }: Props) {
                       {a.location && (
                         <div className="mt-0.5 text-[12.5px] text-skin-muted">{a.location}</div>
                       )}
-                      {a.description && (
+                      {(a.lead || a.description) && (
                         <p className="mt-2 text-[14px] leading-[1.55] text-skin-ink/85">
-                          {a.description}
+                          {a.lead || a.description}
                         </p>
                       )}
                     </div>
+                  </div>
+                );
+                return (
+                  <li key={a.id}>
+                    {a.slug ? (
+                      <Link href={`/tjorn/aktiviteter/${a.slug}`} className="no-underline block">
+                        {body}
+                      </Link>
+                    ) : (
+                      body
+                    )}
                   </li>
                 );
               })}

@@ -1,15 +1,21 @@
-// Content model for a page's editable `blocks` jsonb column.
+// Content model for a page's editable `blocks` jsonb column and for the
+// body_blocks on projects / groups / activities.
 
 export type HeadingLevel = 1 | 2 | 3;
 
-export interface HeadingBlock {
+export interface TextStyle {
+  color?: string;      // text color (hex)
+  align?: "left" | "center" | "right";
+}
+
+export interface HeadingBlock extends TextStyle {
   id: string;
   type: "heading";
   level: HeadingLevel;
   text: string;
 }
 
-export interface ParagraphBlock {
+export interface ParagraphBlock extends TextStyle {
   id: string;
   type: "paragraph";
   text: string;
@@ -20,6 +26,20 @@ export interface ImageBlock {
   type: "image";
   path: string; // Supabase storage path
   alt: string;
+  caption?: string;
+}
+
+export interface GalleryBlock {
+  id: string;
+  type: "gallery";
+  images: { path: string; alt?: string; caption?: string }[];
+}
+
+export interface FactBoxBlock {
+  id: string;
+  type: "factbox";
+  title: string;
+  facts: { id: string; label: string; value: string }[];
 }
 
 export interface ButtonBlock {
@@ -30,7 +50,15 @@ export interface ButtonBlock {
   variant: "primary" | "secondary";
 }
 
-export type Block = HeadingBlock | ParagraphBlock | ImageBlock | ButtonBlock;
+export type Block =
+  | HeadingBlock
+  | ParagraphBlock
+  | ImageBlock
+  | GalleryBlock
+  | FactBoxBlock
+  | ButtonBlock;
+
+export type BlockKind = Block["type"];
 
 export function isBlock(x: unknown): x is Block {
   if (!x || typeof x !== "object") return false;
@@ -40,6 +68,8 @@ export function isBlock(x: unknown): x is Block {
     (b.type === "heading" ||
       b.type === "paragraph" ||
       b.type === "image" ||
+      b.type === "gallery" ||
+      b.type === "factbox" ||
       b.type === "button")
   );
 }
@@ -51,4 +81,90 @@ export function parseBlocks(raw: unknown): Block[] {
 
 export function findBlock<T extends Block>(blocks: Block[], id: string): T | null {
   return (blocks.find((b) => b.id === id) as T | undefined) ?? null;
+}
+
+export function newId(prefix = "b"): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export function emptyBlock(kind: BlockKind): Block {
+  const id = newId();
+  switch (kind) {
+    case "heading":
+      return { id, type: "heading", level: 2, text: "Ny rubrik" };
+    case "paragraph":
+      return { id, type: "paragraph", text: "Ny text." };
+    case "image":
+      return { id, type: "image", path: "", alt: "" };
+    case "gallery":
+      return { id, type: "gallery", images: [] };
+    case "factbox":
+      return {
+        id,
+        type: "factbox",
+        title: "Fakta",
+        facts: [{ id: newId("f"), label: "", value: "" }],
+      };
+    case "button":
+      return { id, type: "button", text: "Knapp", href: "#", variant: "primary" };
+  }
+}
+
+// ─── Hero styling ────────────────────────────────────────────────────────────
+
+export type HeroPosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "center-left"
+  | "center"
+  | "center-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
+
+export interface HeroBox {
+  position: HeroPosition;
+  offset_x: number;
+  offset_y: number;
+  max_width: number;
+  background_color: string;
+  background_opacity: number;
+  border_radius: number;
+  border_width: number;
+  text_color: string;
+}
+
+export interface HeroOverlay {
+  color: string;
+  opacity: number;
+  gradient: "none" | "top-dark" | "bottom-dark" | "radial-center";
+}
+
+export const DEFAULT_HERO_BOX: HeroBox = {
+  position: "bottom-left",
+  offset_x: 20,
+  offset_y: 60,
+  max_width: 560,
+  background_color: "#F5EEE0",
+  background_opacity: 1,
+  border_radius: 22,
+  border_width: 2,
+  text_color: "#142028",
+};
+
+export const DEFAULT_HERO_OVERLAY: HeroOverlay = {
+  color: "#000000",
+  opacity: 0,
+  gradient: "none",
+};
+
+export function parseHeroBox(raw: unknown): HeroBox {
+  if (!raw || typeof raw !== "object") return DEFAULT_HERO_BOX;
+  return { ...DEFAULT_HERO_BOX, ...(raw as Partial<HeroBox>) };
+}
+
+export function parseHeroOverlay(raw: unknown): HeroOverlay {
+  if (!raw || typeof raw !== "object") return DEFAULT_HERO_OVERLAY;
+  return { ...DEFAULT_HERO_OVERLAY, ...(raw as Partial<HeroOverlay>) };
 }

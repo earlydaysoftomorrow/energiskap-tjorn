@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { LogoMark } from "./LogoMark";
 import { ComposeButton } from "@/components/posts/ComposeButton";
 
@@ -8,6 +12,18 @@ export const MAIN_LINKS = [
   { href: "/tjorn/grupper", label: "Grupper" },
   { href: "/tjorn/aktiviteter", label: "Aktiviteter" },
 ];
+
+export const TOOL_LINKS = [
+  { href: "/beredskap", label: "Beredskaps­analys", blurb: "Hur rustat är ditt hushåll?" },
+  { href: "/energikarta", label: "Tjörns energi­karta", blurb: "Solceller, vindkraft, värme — var finns vad?" },
+  { href: "/butik", label: "Butik", blurb: "Beredskapsprylar och lokala produkter" },
+];
+
+function isActive(pathname: string | null, href: string): boolean {
+  if (!pathname) return false;
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(href + "/");
+}
 
 interface Props {
   variant?: "transparent" | "solid";
@@ -22,6 +38,10 @@ export function TopNav({
   signedIn = false,
   isAdmin = false,
 }: Props) {
+  const pathname = usePathname();
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsActive = TOOL_LINKS.some((t) => isActive(pathname, t.href));
+
   const navBg =
     variant === "transparent"
       ? "bg-white/0"
@@ -54,17 +74,23 @@ export function TopNav({
         aria-label="Innehåll"
         className="md:hidden px-5 pb-3 flex gap-2 overflow-x-auto no-scrollbar"
       >
-        {MAIN_LINKS.map((l, i) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className={`px-3.5 py-2 rounded-full text-[13px] whitespace-nowrap no-underline text-skin-ink bg-white/80 backdrop-blur ${
-              i === 0 ? "font-semibold" : "font-medium"
-            }`}
-          >
-            {l.label}
-          </Link>
-        ))}
+        {MAIN_LINKS.map((l) => {
+          const active = isActive(pathname, l.href);
+          return (
+            <Link
+              key={l.href}
+              href={l.href}
+              aria-current={active ? "page" : undefined}
+              className={`px-3.5 py-2 rounded-full text-[13px] whitespace-nowrap no-underline ${
+                active
+                  ? "bg-skin-ink text-skin-cream font-semibold"
+                  : "bg-white/80 backdrop-blur text-skin-ink font-medium"
+              }`}
+            >
+              {l.label}
+            </Link>
+          );
+        })}
       </nav>
 
       {/* Desktop */}
@@ -78,35 +104,72 @@ export function TopNav({
 
         <nav
           aria-label="Huvudmeny"
-          className="flex items-center gap-1 bg-white/72 backdrop-blur-sm p-1.5 rounded-full"
+          className="flex items-center gap-1 bg-white/72 backdrop-blur-sm p-1.5 rounded-full relative"
         >
-          {MAIN_LINKS.map((l, i) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={`px-[18px] py-2.5 rounded-full text-sm no-underline ${
-                i === 0
-                  ? "bg-skin-ink text-skin-cream font-semibold"
-                  : "text-skin-ink font-medium hover:bg-white/60"
-              }`}
-            >
-              {l.label}
-            </Link>
-          ))}
+          {MAIN_LINKS.map((l) => {
+            const active = isActive(pathname, l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={active ? "page" : undefined}
+                className={`px-[18px] py-2.5 rounded-full text-sm no-underline ${
+                  active
+                    ? "bg-skin-ink text-skin-cream font-semibold"
+                    : "text-skin-ink font-medium hover:bg-white/60"
+                }`}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
           {showDesktopTools && (
-            <span className="px-[18px] py-2.5 rounded-full text-sm text-skin-ink font-medium flex items-center gap-1.5">
-              Verktyg
-              <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M6 9l6 6 6-6"
-                  stroke="#142028"
-                  strokeWidth="2"
-                  fill="none"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
+            <div
+              className="relative"
+              onMouseEnter={() => setToolsOpen(true)}
+              onMouseLeave={() => setToolsOpen(false)}
+            >
+              <button
+                onClick={() => setToolsOpen((v) => !v)}
+                aria-expanded={toolsOpen}
+                aria-haspopup="menu"
+                className={`px-[18px] py-2.5 rounded-full text-sm flex items-center gap-1.5 ${
+                  toolsActive
+                    ? "bg-skin-ink text-skin-cream font-semibold"
+                    : "text-skin-ink font-medium hover:bg-white/60"
+                }`}
+              >
+                Verktyg
+                <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" className={toolsOpen ? "rotate-180 transition" : "transition"}>
+                  <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {toolsOpen && (
+                <div
+                  role="menu"
+                  className="absolute top-full right-0 mt-2 w-[360px] bg-white border border-skin-border rounded-[18px] p-2 shadow-[0_20px_40px_rgba(20,32,40,0.14)] z-30"
+                >
+                  {TOOL_LINKS.map((t) => (
+                    <Link
+                      key={t.href}
+                      href={t.href}
+                      role="menuitem"
+                      className="flex items-start gap-3 p-3 rounded-[12px] no-underline hover:bg-skin-cream"
+                    >
+                      <div className="w-9 h-9 rounded-[10px] bg-skin-ink flex items-center justify-center flex-shrink-0">
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 2L4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4z" stroke="#E8A33D" strokeWidth="1.6" fill="none" strokeLinejoin="round" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div className="text-[13.5px] font-semibold text-skin-ink">{t.label}</div>
+                        <div className="text-[11.5px] text-skin-muted mt-0.5 leading-[1.4]">{t.blurb}</div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
         </nav>
 
@@ -115,7 +178,12 @@ export function TopNav({
           {isAdmin && (
             <Link
               href="/admin"
-              className="px-4 py-2.5 border-[1.5px] border-skin-ink text-skin-ink rounded-full text-[13.5px] font-semibold no-underline"
+              aria-current={isActive(pathname, "/admin") ? "page" : undefined}
+              className={`px-4 py-2.5 rounded-full text-[13.5px] font-semibold no-underline ${
+                isActive(pathname, "/admin")
+                  ? "bg-skin-ink text-skin-cream border-[1.5px] border-skin-ink"
+                  : "border-[1.5px] border-skin-ink text-skin-ink"
+              }`}
             >
               Admin
             </Link>
