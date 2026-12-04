@@ -1,53 +1,54 @@
 # Energiskap Tjörn
 
-Publik sajt och PWA för den ideella föreningen Energiskap Tjörn. Byggd i
-Next.js 16 App Router + Supabase + Tailwind.
+Publik sajt och PWA för föreningen Energiskap Tjörn. Next.js 16 App Router
++ Supabase + Tailwind. Delar Supabase-instansen `kooperativen` med andra
+kooperativ-sajter via PostgreSQL-scheman (`energiskap_tjorn`).
 
-Delar en Supabase-instans (`kooperativen`) med andra kooperativ-sajter via
-PostgreSQL-scheman.
+## Vad finns just nu
 
-## Steg 1-leveransen innehåller
+**Innehåll**
+- `/` — hemsidan med redigerbar hero + flöde av publicerade inlägg
+- `/tjorn/[slug]` — valfri CMS-sida (om-foreningen etc.), inline-redigerbar
+- `/tjorn/projekt` — masonry grid av projekt + admin kan skapa nytt
+- `/tjorn/projekt/[slug]` — projektsida med omslagsbild + redigerbar brödtext
+- `/tjorn/grupper` — lista + "Starta ny grupp"-flow för medlemmar
+- `/tjorn/grupper/[slug]` — gruppsida
+- `/tjorn/aktiviteter` — kalender över kommande aktiviteter
+- `/admin` — enkel admin-vy med sidor, projekt, grupper, medlemmar
+- `/admin/ny-sida` — skapa ny CMS-sida
+- `/login` — Supabase Auth (lösenord)
 
-- **Supabase-schema** för Energiskap Tjörn (migration 0001 + 0002)
-  - `common` — delade helpers (`has_role`, `touch_updated_at`)
-  - `energiskap_tjorn` — `profiles`, `pages`, `posts` med RLS och seeds
-- **Next.js-skelett** som bygger och deployar till Vercel
-- **Hemsidan** (`/`) i den design vi tog fram
-- **Om föreningen** (`/om-foreningen`) med inline-redigering per block
-- **Inloggning** (`/login`) med Supabase Auth (lösenord)
-- **Admin-redigering** när inloggad som `editor` eller `admin`:
-  - Penn-indikator på rubriker och brödtext
-  - `contentEditable`, sparar på blur till `pages.blocks` jsonb
-  - Svart admin-bar högst upp när aktiv
-- **PWA** — manifest, service worker, installerbar
+**Admin-funktioner**
+- Inline-redigering (pennor på rubriker och brödtext, sparar på blur)
+- Byt bakgrundsbild på hero (upload till Storage)
+- Skapa nya sidor
+- Skapa nya projekt
+- Byt omslagsbild på projekt och grupper
+- Medlemmar kan skriva inlägg via "Nytt inlägg"-knapp i toppnav
+- Medlemmar kan föreslå nya grupper via `/tjorn/grupper`
+- Medlemmar kan skapa aktiviteter
 
-## Komma igång
+## Migreringar
 
-### 1. Skapa Supabase-projekt `kooperativen`
+Kör i ordning i Supabase SQL Editor:
 
-Skapa projektet i Supabase-konsolen (Pro-tier). Kör sedan migrationerna i
-ordning i SQL Editor:
+1. `supabase/migrations/0001_init_common.sql` — delade helpers
+2. `supabase/migrations/0002_init_energiskap_tjorn.sql` — profiles, pages, posts
+3. `supabase/migrations/0003_projects_groups_activities.sql` — projekt/grupper/aktiviteter
+4. `supabase/migrations/0004_storage.sql` — Storage-bucket + policies
 
-1. `supabase/migrations/0001_init_common.sql`
-2. `supabase/migrations/0002_init_energiskap_tjorn.sql`
+Efter 0002: **Settings › Data API › Exposed schemas** → lägg till `common, energiskap_tjorn`.
 
-Gå till **Settings › API › Exposed schemas** och lägg till:
-
-```
-public, common, energiskap_tjorn
-```
-
-### 2. Första admin-användaren
-
-Supabase › Authentication › Users › Add user. Skapa med e-post + lösenord.
-Trigga `on_auth_user_created_energiskap_tjorn` lägger en `profiles`-rad
-automatiskt med rollen `member`. Uppgradera till `admin`:
+## Första admin
 
 ```sql
-update energiskap_tjorn.profiles set role = 'admin' where id = '<uuid>';
+update energiskap_tjorn.profiles set role = 'admin' where id = '<din uuid>';
 ```
 
-### 3. Lokal utveckling
+Rolländringar sker tills vidare via SQL — ett riktigt användarhanterings-UI
+kommer i Steg 3.
+
+## Lokal utveckling
 
 ```sh
 cp .env.example .env.local
@@ -56,42 +57,43 @@ npm install
 npm run dev
 ```
 
-### 4. Vercel
+## Kommer i Steg 3
 
-- Importera repot
-- Env vars enligt `.env.example`
-- Produktionsdomän: `energiskaptjorn.se`
-
-## Kommer i Steg 2
-
-- Flöde: inlägg, grupper, projekt, aktiviteter med inloggad skrivning
-- Enkel admin-vy för användarhantering (sätta roll, hantera medlemmar)
-- Sidor för Projekt, Grupper, Aktiviteter
+- Användarhantering-UI (rolländring, avatars)
+- ActivityPub-stödet (följ, utgående posts, inbox)
+- Rikare block-editor (bilder, listor, knappar, flytta block)
+- Verktygen: Beredskapsanalys, Energikarta, Butik
+- Realtid-uppdatering av flödet
 
 ## Filstruktur
 
 ```
 app/
-├── page.tsx                    ← Hem
-├── (public)/om-foreningen/     ← Om-sidan (CMS)
-├── (auth)/login/               ← Inloggning
+├── page.tsx                            ← Hem
+├── tjorn/
+│   ├── [slug]/                         ← CMS-sidor (om-foreningen, nya)
+│   ├── projekt/ + [slug]/
+│   ├── grupper/ + [slug]/
+│   └── aktiviteter/
+├── admin/
+│   ├── page.tsx                        ← Dashboard
+│   └── ny-sida/                        ← Skapa CMS-sida
+├── (auth)/login/
 components/
-├── site/                       ← TopNav, BottomTools, AdminBar
-├── home/                       ← Hero, Feed
-├── cms/                        ← EditablePage, EditableText
-├── auth/                       ← LoginForm
+├── site/                               ← TopNav, BottomTools, AdminBar
+├── home/                               ← Hero, HeroBackground, Feed
+├── cms/                                ← EditablePage, EditableText
+├── posts/                              ← ComposeButton, ComposePostDialog
+├── projects/                           ← ProjectCard, ProjectCover, NewProjectDialog, EditableProjectBody
+├── groups/                             ← GroupCard, GroupCover, StartGroupFlow, EditableGroupBody
+├── activities/                         ← CalendarView, NewActivityDialog
+├── media/                              ← ImageUpload
+├── admin/                              ← NewPageForm
+└── auth/                               ← LoginForm
 lib/
-├── supabase/                   ← Client, server, middleware
-├── cms/                        ← Block-typer, fetchPage
-├── auth/                       ← getUserWithRole, canEdit
-├── types/database.ts           ← Hand-skrivet innan auto-gen
-supabase/migrations/            ← 0001, 0002
+├── supabase/                           ← Client, server, middleware
+├── cms/                                ← Blocks, fetchPage
+├── auth/                               ← getUserWithRole
+├── media/                              ← Storage URLs + bildkomprimering
+└── types/database.ts
 ```
-
-## Mönster från Familjeappen som återanvänds
-
-- Skin-tokens via CSS-variabler (`--skin-*`) → Tailwind `bg-skin-primary` etc.
-- SSR-kokbok för Supabase i `lib/supabase/{client,server,middleware}.ts`
-- Service worker med tre cache-lager (STATIC/MEDIA/PAGE)
-- Inga magic links — bara lösenord
-- Explicit `for insert/update/delete to authenticated` i RLS

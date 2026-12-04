@@ -27,3 +27,12 @@ export async function fetchPage(slug: string): Promise<Page | null> {
     heroImagePath: data.hero_image_path,
   };
 }
+
+export async function listPages(): Promise<{ id: string; slug: string; title: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("pages")
+    .select("id, slug, title")
+    .order("title", { ascending: true });
+  return data ?? [];
+}

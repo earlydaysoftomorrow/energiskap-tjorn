@@ -17,10 +17,16 @@ export default async function HomePage() {
       {editing && user && <AdminBar displayName={user.displayName} />}
       <main>
         <div className="relative">
-          <TopNav variant="transparent" showDesktopTools />
+          <TopNav
+            variant="transparent"
+            showDesktopTools
+            signedIn={!!user}
+            isAdmin={user?.role === "admin"}
+          />
           <Hero
             pageId={page?.id ?? ""}
             blocks={page?.blocks ?? []}
+            heroImagePath={page?.heroImagePath ?? null}
             canEdit={editing}
           />
         </div>

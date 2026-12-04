@@ -1,10 +1,15 @@
 // Auto-generated types land here via `npm run types:generate`.
-// Minimal hand-written shape for the schema we author in 0002 — replace with
-// generated output once the Supabase project exists.
+// Minimal hand-written shape for the schema we author in 0002–0004 — replace
+// with generated output once the Supabase project exists.
 
 export type Role = "member" | "editor" | "admin";
 
 export type PostKind = "post" | "activity" | "project_update" | "group_update";
+
+export type ProjectStatus = "planning" | "active" | "paused" | "done";
+
+export type GroupKind = "energigemenskap" | "arbetsgrupp" | "natverk" | "annat";
+export type GroupStatus = "proposed" | "active" | "archived";
 
 export interface ProfileRow {
   id: string;
@@ -19,7 +24,7 @@ export interface PageRow {
   id: string;
   slug: string;
   title: string;
-  blocks: unknown; // typed via lib/cms/blocks.ts at the boundary
+  blocks: unknown;
   hero_image_path: string | null;
   updated_by: string | null;
   updated_at: string;
@@ -36,6 +41,51 @@ export interface PostRow {
   group_slug: string | null;
   published_at: string;
   activitypub_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProjectRow {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  body_blocks: unknown;
+  cover_image_path: string | null;
+  status: ProjectStatus;
+  start_date: string | null;
+  end_date: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GroupRow {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  body_blocks: unknown;
+  cover_image_path: string | null;
+  contact_email: string | null;
+  kind: GroupKind;
+  status: GroupStatus;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ActivityRow {
+  id: string;
+  slug: string | null;
+  title: string;
+  description: string;
+  starts_at: string;
+  ends_at: string | null;
+  location: string | null;
+  group_slug: string | null;
+  project_slug: string | null;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -57,6 +107,21 @@ export interface Database {
         Row: PostRow;
         Insert: Partial<PostRow> & { author_id: string; body: string };
         Update: Partial<PostRow>;
+      };
+      projects: {
+        Row: ProjectRow;
+        Insert: Partial<ProjectRow> & { slug: string; title: string };
+        Update: Partial<ProjectRow>;
+      };
+      groups: {
+        Row: GroupRow;
+        Insert: Partial<GroupRow> & { slug: string; title: string };
+        Update: Partial<GroupRow>;
+      };
+      activities: {
+        Row: ActivityRow;
+        Insert: Partial<ActivityRow> & { title: string; starts_at: string };
+        Update: Partial<ActivityRow>;
       };
     };
   };
