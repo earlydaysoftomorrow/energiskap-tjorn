@@ -1,14 +1,14 @@
-import { TopNav } from "@/components/site/TopNav";
 import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
+import { SiteNav } from "@/components/site/SiteNav";
 import { GroupCard } from "@/components/groups/GroupCard";
 import { StartGroupFlow } from "@/components/groups/StartGroupFlow";
 import { createClient } from "@/lib/supabase/server";
 import { getUserWithRole, canEdit } from "@/lib/auth/getUserWithRole";
 import { fetchPage } from "@/lib/cms/fetchPage";
 import { EditableText } from "@/components/cms/EditableText";
-import { findBlock, type HeadingBlock, type ParagraphBlock } from "@/lib/cms/blocks";
-import type { GroupKind, GroupStatus } from "@/lib/types/database";
+import { findBlock, parseVisibility, type HeadingBlock, type ParagraphBlock } from "@/lib/cms/blocks";
+import type { GroupKind, GroupStatus, Visibility } from "@/lib/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,7 @@ type Row = {
   cover_image_path: string | null;
   kind: GroupKind;
   status: GroupStatus;
+  visibility: Visibility;
 };
 
 export default async function GrupperPage() {
@@ -26,14 +27,16 @@ export default async function GrupperPage() {
   const [{ data: groups }, user, page] = await Promise.all([
     supabase
       .from("groups")
-      .select("slug, title, summary, cover_image_path, kind, status")
+      .select("slug, title, summary, cover_image_path, kind, status, visibility")
       .order("updated_at", { ascending: false }),
     getUserWithRole(),
     fetchPage("grupper"),
   ]);
 
   const editing = canEdit(user);
-  const rows = (groups ?? []) as Row[];
+  const rows = ((groups ?? []) as Row[]).filter(
+    (r) => editing || parseVisibility(r.visibility) === "visible",
+  );
 
   const title = page ? findBlock<HeadingBlock>(page.blocks, "grupper-h1") : null;
   const lead = page ? findBlock<ParagraphBlock>(page.blocks, "grupper-lead") : null;
@@ -44,7 +47,7 @@ export default async function GrupperPage() {
   return (
     <>
       {editing && user && <AdminBar displayName={user.displayName} />}
-      <TopNav variant="solid" showDesktopTools signedIn={!!user} isAdmin={user?.role === "admin"} />
+      <SiteNav variant="solid" showDesktopTools signedIn={!!user} isAdmin={user?.role === "admin"} />
       <main className="max-w-6xl mx-auto px-5 md:px-14 py-10 md:py-14 pb-28 md:pb-14">
         <div className="max-w-2xl mb-10">
           {title && page ? (

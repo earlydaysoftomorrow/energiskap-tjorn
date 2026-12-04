@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { transformedUrl } from "@/lib/media/storage";
-import type { Block } from "@/lib/cms/blocks";
+import type { Block, ColumnsBlock } from "@/lib/cms/blocks";
 
 interface Props {
   block: Block;
@@ -29,10 +29,7 @@ export function BlockRenderer({ block: b }: Props) {
 
   if (b.type === "paragraph") {
     return (
-      <p
-        className="mt-4 text-[17px] leading-[1.6] text-skin-ink"
-        style={textStyle(b)}
-      >
+      <p className="mt-4 text-[17px] leading-[1.6] text-skin-ink" style={textStyle(b)}>
         {b.text}
       </p>
     );
@@ -46,9 +43,7 @@ export function BlockRenderer({ block: b }: Props) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={url} alt={b.alt} className="w-full h-auto rounded-skin border border-skin-border" />
         {b.caption && (
-          <figcaption className="mt-2 text-[13px] text-skin-muted italic">
-            {b.caption}
-          </figcaption>
+          <figcaption className="mt-2 text-[13px] text-skin-muted italic">{b.caption}</figcaption>
         )}
       </figure>
     );
@@ -115,5 +110,28 @@ export function BlockRenderer({ block: b }: Props) {
     );
   }
 
+  if (b.type === "columns") {
+    return <ColumnsRenderer block={b} />;
+  }
+
   return null;
+}
+
+function ColumnsRenderer({ block }: { block: ColumnsBlock }) {
+  const cols = block.layout === "3-col" ? 3 : 2;
+  const gridCls =
+    cols === 3
+      ? "mt-8 grid gap-6 md:grid-cols-3"
+      : "mt-8 grid gap-6 md:grid-cols-2";
+  return (
+    <div className={gridCls}>
+      {block.columns.map((col, i) => (
+        <div key={i} className="flex flex-col">
+          {col.map((inner) => (
+            <BlockRenderer key={inner.id} block={inner} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
 }

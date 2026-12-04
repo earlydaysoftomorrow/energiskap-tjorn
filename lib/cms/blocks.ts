@@ -4,7 +4,7 @@
 export type HeadingLevel = 1 | 2 | 3;
 
 export interface TextStyle {
-  color?: string;      // text color (hex)
+  color?: string;
   align?: "left" | "center" | "right";
 }
 
@@ -24,7 +24,7 @@ export interface ParagraphBlock extends TextStyle {
 export interface ImageBlock {
   id: string;
   type: "image";
-  path: string; // Supabase storage path
+  path: string;
   alt: string;
   caption?: string;
 }
@@ -50,13 +50,21 @@ export interface ButtonBlock {
   variant: "primary" | "secondary";
 }
 
+export interface ColumnsBlock {
+  id: string;
+  type: "columns";
+  layout: "2-col" | "3-col";
+  columns: Block[][]; // length 2 or 3
+}
+
 export type Block =
   | HeadingBlock
   | ParagraphBlock
   | ImageBlock
   | GalleryBlock
   | FactBoxBlock
-  | ButtonBlock;
+  | ButtonBlock
+  | ColumnsBlock;
 
 export type BlockKind = Block["type"];
 
@@ -70,13 +78,27 @@ export function isBlock(x: unknown): x is Block {
       b.type === "image" ||
       b.type === "gallery" ||
       b.type === "factbox" ||
-      b.type === "button")
+      b.type === "button" ||
+      b.type === "columns")
   );
 }
 
 export function parseBlocks(raw: unknown): Block[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter(isBlock);
+  const out: Block[] = [];
+  for (const item of raw) {
+    if (!isBlock(item)) continue;
+    if (item.type === "columns") {
+      // Recursively parse inner columns
+      const cols = Array.isArray((item as ColumnsBlock).columns)
+        ? (item as ColumnsBlock).columns.map((col) => parseBlocks(col))
+        : [[], []];
+      out.push({ ...item, columns: cols });
+    } else {
+      out.push(item);
+    }
+  }
+  return out;
 }
 
 export function findBlock<T extends Block>(blocks: Block[], id: string): T | null {
@@ -107,21 +129,17 @@ export function emptyBlock(kind: BlockKind): Block {
       };
     case "button":
       return { id, type: "button", text: "Knapp", href: "#", variant: "primary" };
+    case "columns":
+      return { id, type: "columns", layout: "2-col", columns: [[], []] };
   }
 }
 
-// ─── Hero styling ────────────────────────────────────────────────────────────
+// ─── Hero settings ───────────────────────────────────────────────────────────
 
 export type HeroPosition =
-  | "top-left"
-  | "top-center"
-  | "top-right"
-  | "center-left"
-  | "center"
-  | "center-right"
-  | "bottom-left"
-  | "bottom-center"
-  | "bottom-right";
+  | "top-left" | "top-center" | "top-right"
+  | "center-left" | "center" | "center-right"
+  | "bottom-left" | "bottom-center" | "bottom-right";
 
 export interface HeroBox {
   position: HeroPosition;
@@ -167,4 +185,59 @@ export function parseHeroBox(raw: unknown): HeroBox {
 export function parseHeroOverlay(raw: unknown): HeroOverlay {
   if (!raw || typeof raw !== "object") return DEFAULT_HERO_OVERLAY;
   return { ...DEFAULT_HERO_OVERLAY, ...(raw as Partial<HeroOverlay>) };
+}
+
+// ─── Home sections (startsidans komponenter) ─────────────────────────────────
+
+export type HomeSectionType = "feed" | "projects" | "activities" | "groups";
+
+export interface HomeSection {
+  id: string;
+  type: HomeSectionType;
+  title: string;
+  visible: boolean;
+  limit?: number;
+}
+
+export function parseHomeSections(raw: unknown): HomeSection[] {
+  if (!Array.isArray(raw)) return defaultHomeSections();
+  const result: HomeSection[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const s = item as Partial<HomeSection>;
+    if (!s.id || !s.type) continue;
+    if (
+      s.type !== "feed" &&
+      s.type !== "projects" &&
+      s.type !== "activities" &&
+      s.type !== "groups"
+    )
+      continue;
+    result.push({
+      id: s.id,
+      type: s.type,
+      title: s.title ?? "",
+      visible: s.visible !== false,
+      limit: s.limit,
+    });
+  }
+  return result;
+}
+
+export function defaultHomeSections(): HomeSection[] {
+  return [
+    { id: "feed", type: "feed", title: "Senaste inlägg från Tjörn", visible: true },
+    { id: "projects", type: "projects", title: "Pågående projekt", visible: true, limit: 6 },
+    { id: "activities", type: "activities", title: "Kommande aktiviteter", visible: true, limit: 4 },
+    { id: "groups", type: "groups", title: "Grupper och energigemenskaper", visible: true, limit: 3 },
+  ];
+}
+
+// ─── Visibility ──────────────────────────────────────────────────────────────
+
+export type Visibility = "visible" | "hidden" | "archived";
+
+export function parseVisibility(raw: unknown): Visibility {
+  if (raw === "hidden" || raw === "archived") return raw;
+  return "visible";
 }

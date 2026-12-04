@@ -2,16 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "./LogoMark";
 import { ComposeButton } from "@/components/posts/ComposeButton";
-
-export const MAIN_LINKS = [
-  { href: "/tjorn/om-foreningen", label: "Om föreningen" },
-  { href: "/tjorn/projekt", label: "Projekt" },
-  { href: "/tjorn/grupper", label: "Grupper" },
-  { href: "/tjorn/aktiviteter", label: "Aktiviteter" },
-];
 
 export const TOOL_LINKS = [
   { href: "/beredskap", label: "Beredskaps­analys", blurb: "Hur rustat är ditt hushåll?" },
@@ -25,11 +18,17 @@ function isActive(pathname: string | null, href: string): boolean {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
+export interface NavLink {
+  href: string;
+  label: string;
+}
+
 interface Props {
   variant?: "transparent" | "solid";
   showDesktopTools?: boolean;
   signedIn?: boolean;
   isAdmin?: boolean;
+  navLinks: NavLink[];
 }
 
 export function TopNav({
@@ -37,10 +36,29 @@ export function TopNav({
   showDesktopTools = false,
   signedIn = false,
   isAdmin = false,
+  navLinks,
 }: Props) {
   const pathname = usePathname();
   const [toolsOpen, setToolsOpen] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toolsActive = TOOL_LINKS.some((t) => isActive(pathname, t.href));
+
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+  }, []);
+
+  function openTools() {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    setToolsOpen(true);
+  }
+
+  function scheduleClose() {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setToolsOpen(false), 220);
+  }
 
   const navBg =
     variant === "transparent"
@@ -74,7 +92,7 @@ export function TopNav({
         aria-label="Innehåll"
         className="md:hidden px-5 pb-3 flex gap-2 overflow-x-auto no-scrollbar"
       >
-        {MAIN_LINKS.map((l) => {
+        {navLinks.map((l) => {
           const active = isActive(pathname, l.href);
           return (
             <Link
@@ -106,7 +124,7 @@ export function TopNav({
           aria-label="Huvudmeny"
           className="flex items-center gap-1 bg-white/72 backdrop-blur-sm p-1.5 rounded-full relative"
         >
-          {MAIN_LINKS.map((l) => {
+          {navLinks.map((l) => {
             const active = isActive(pathname, l.href);
             return (
               <Link
@@ -126,11 +144,11 @@ export function TopNav({
           {showDesktopTools && (
             <div
               className="relative"
-              onMouseEnter={() => setToolsOpen(true)}
-              onMouseLeave={() => setToolsOpen(false)}
+              onMouseEnter={openTools}
+              onMouseLeave={scheduleClose}
             >
               <button
-                onClick={() => setToolsOpen((v) => !v)}
+                onClick={() => (toolsOpen ? setToolsOpen(false) : openTools())}
                 aria-expanded={toolsOpen}
                 aria-haspopup="menu"
                 className={`px-[18px] py-2.5 rounded-full text-sm flex items-center gap-1.5 ${
@@ -140,34 +158,43 @@ export function TopNav({
                 }`}
               >
                 Verktyg
-                <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" className={toolsOpen ? "rotate-180 transition" : "transition"}>
+                <svg
+                  width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"
+                  className={toolsOpen ? "rotate-180 transition" : "transition"}
+                >
                   <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
               {toolsOpen && (
-                <div
-                  role="menu"
-                  className="absolute top-full right-0 mt-2 w-[360px] bg-white border border-skin-border rounded-[18px] p-2 shadow-[0_20px_40px_rgba(20,32,40,0.14)] z-30"
-                >
-                  {TOOL_LINKS.map((t) => (
-                    <Link
-                      key={t.href}
-                      href={t.href}
-                      role="menuitem"
-                      className="flex items-start gap-3 p-3 rounded-[12px] no-underline hover:bg-skin-cream"
-                    >
-                      <div className="w-9 h-9 rounded-[10px] bg-skin-ink flex items-center justify-center flex-shrink-0">
-                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M12 2L4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4z" stroke="#E8A33D" strokeWidth="1.6" fill="none" strokeLinejoin="round" />
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="text-[13.5px] font-semibold text-skin-ink">{t.label}</div>
-                        <div className="text-[11.5px] text-skin-muted mt-0.5 leading-[1.4]">{t.blurb}</div>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+                <>
+                  {/* Invisible bridge so pointer can traverse from button to menu */}
+                  <div className="absolute top-full right-0 w-full h-3" aria-hidden="true" />
+                  <div
+                    role="menu"
+                    onMouseEnter={openTools}
+                    onMouseLeave={scheduleClose}
+                    className="absolute top-full right-0 mt-3 w-[360px] bg-white border border-skin-border rounded-[18px] p-2 shadow-[0_20px_40px_rgba(20,32,40,0.14)] z-30"
+                  >
+                    {TOOL_LINKS.map((t) => (
+                      <Link
+                        key={t.href}
+                        href={t.href}
+                        role="menuitem"
+                        className="flex items-start gap-3 p-3 rounded-[12px] no-underline hover:bg-skin-cream"
+                      >
+                        <div className="w-9 h-9 rounded-[10px] bg-skin-ink flex items-center justify-center flex-shrink-0">
+                          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2L4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4z" stroke="#E8A33D" strokeWidth="1.6" fill="none" strokeLinejoin="round" />
+                          </svg>
+                        </div>
+                        <div>
+                          <div className="text-[13.5px] font-semibold text-skin-ink">{t.label}</div>
+                          <div className="text-[11.5px] text-skin-muted mt-0.5 leading-[1.4]">{t.blurb}</div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           )}

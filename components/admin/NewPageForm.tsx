@@ -23,6 +23,7 @@ export function NewPageForm() {
   const [slug, setSlug] = useState("");
   const [touched, setTouched] = useState(false);
   const [lead, setLead] = useState("");
+  const [inNav, setInNav] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,18 +40,16 @@ export function NewPageForm() {
     setBusy(true);
     setError(null);
 
-    const blocks = [
-      { id: `b-${Date.now()}-0`, type: "heading", level: 1, text: title.trim() },
-      ...(lead.trim()
-        ? [{ id: `b-${Date.now()}-1`, type: "paragraph", text: lead.trim() }]
-        : []),
-    ];
+    const blocks = lead.trim()
+      ? [{ id: `b-${Date.now()}-1`, type: "paragraph", text: lead.trim() }]
+      : [];
 
     const supabase = createClient();
     const { error: insertError } = await supabase.from("pages").insert({
       slug: slug.trim(),
       title: title.trim(),
       blocks,
+      in_nav: inNav,
     });
 
     if (insertError) {
@@ -101,6 +100,23 @@ export function NewPageForm() {
           placeholder="En kort inledande text. Du kan redigera och lägga till mer sen."
           className="mt-1 w-full px-3.5 py-3 rounded-xl border border-skin-border bg-white focus:outline-none focus:ring-2 focus:ring-skin-primary/40 resize-y"
         />
+      </label>
+
+      <label className="flex items-start gap-3 py-2 border-t border-skin-border pt-4">
+        <input
+          type="checkbox"
+          checked={inNav}
+          onChange={(e) => setInNav(e.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          <span className="block text-[13px] font-semibold text-skin-ink">
+            Visa i toppmenyn
+          </span>
+          <span className="block text-[11.5px] text-skin-muted">
+            Avmarkera om sidan bara ska nås via direktlänk. Du kan ändra detta senare.
+          </span>
+        </span>
       </label>
 
       {error && (

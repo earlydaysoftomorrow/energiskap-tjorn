@@ -29,6 +29,7 @@ export function NewActivityDialog({ onClose }: Props) {
   const [lead, setLead] = useState("");
   const [description, setDescription] = useState("");
   const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
   const [location, setLocation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,22 +52,25 @@ export function NewActivityDialog({ onClose }: Props) {
       setError("Fyll i titel och start­tid.");
       return;
     }
+    if (endsAt && new Date(endsAt).getTime() < new Date(startsAt).getTime()) {
+      setError("Sluttiden kan inte vara före starttiden.");
+      return;
+    }
     setBusy(true);
     setError(null);
     const supabase = createClient();
     const { data: userData } = await supabase.auth.getUser();
 
-    const finalSlug = (slug.trim() || slugify(title));
-    // Dedupe slug by appending timestamp if collision occurs.
-    const uniqueSlug = `${finalSlug}-${Date.now().toString(36)}`;
-    const slugToUse = finalSlug.length > 0 ? uniqueSlug : null;
+    const finalSlug = slug.trim() || slugify(title);
+    const uniqueSlug = finalSlug ? `${finalSlug}-${Date.now().toString(36)}` : null;
 
     const { error: insertError } = await supabase.from("activities").insert({
-      slug: slugToUse,
+      slug: uniqueSlug,
       title: title.trim(),
       lead: lead.trim(),
       description: description.trim(),
       starts_at: new Date(startsAt).toISOString(),
+      ends_at: endsAt ? new Date(endsAt).toISOString() : null,
       location: location.trim() || null,
       created_by: userData.user?.id,
     });
@@ -79,7 +83,7 @@ export function NewActivityDialog({ onClose }: Props) {
 
     setBusy(false);
     onClose();
-    if (slugToUse) router.push(`/tjorn/aktiviteter/${slugToUse}`);
+    if (uniqueSlug) router.push(`/tjorn/aktiviteter/${uniqueSlug}`);
     else router.refresh();
   }
 
@@ -123,16 +127,29 @@ export function NewActivityDialog({ onClose }: Props) {
           />
         </label>
 
-        <label className="block">
-          <span className="text-xs font-semibold text-skin-ink">När</span>
-          <input
-            type="datetime-local"
-            value={startsAt}
-            onChange={(e) => setStartsAt(e.target.value)}
-            required
-            className="mt-1 w-full px-3.5 py-3 rounded-xl border border-skin-border bg-white focus:outline-none focus:ring-2 focus:ring-skin-primary/40"
-          />
-        </label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="block">
+            <span className="text-xs font-semibold text-skin-ink">Startar</span>
+            <input
+              type="datetime-local"
+              value={startsAt}
+              onChange={(e) => setStartsAt(e.target.value)}
+              required
+              className="mt-1 w-full px-3.5 py-3 rounded-xl border border-skin-border bg-white focus:outline-none focus:ring-2 focus:ring-skin-primary/40"
+            />
+          </label>
+          <label className="block">
+            <span className="text-xs font-semibold text-skin-ink">
+              Slutar <span className="text-skin-muted font-normal">(valfritt)</span>
+            </span>
+            <input
+              type="datetime-local"
+              value={endsAt}
+              onChange={(e) => setEndsAt(e.target.value)}
+              className="mt-1 w-full px-3.5 py-3 rounded-xl border border-skin-border bg-white focus:outline-none focus:ring-2 focus:ring-skin-primary/40"
+            />
+          </label>
+        </div>
 
         <label className="block">
           <span className="text-xs font-semibold text-skin-ink">Plats</span>

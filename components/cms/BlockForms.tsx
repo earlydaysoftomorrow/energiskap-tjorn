@@ -1,0 +1,386 @@
+"use client";
+
+import {
+  newId,
+  type Block,
+  type HeadingBlock,
+  type ParagraphBlock,
+  type ImageBlock,
+  type GalleryBlock,
+  type FactBoxBlock,
+  type ButtonBlock,
+  type ColumnsBlock,
+} from "@/lib/cms/blocks";
+import { ColorPicker } from "./ColorPicker";
+import { ImageUpload } from "@/components/media/ImageUpload";
+import { transformedUrl } from "@/lib/media/storage";
+
+const KIND_LABEL: Record<Block["type"], string> = {
+  heading: "Rubrik",
+  paragraph: "Text",
+  image: "Bild",
+  gallery: "Bildgalleri",
+  factbox: "Faktaruta",
+  button: "Knapp",
+  columns: "Kolumner",
+};
+
+interface Props {
+  block: Block;
+  uploadPrefix: string;
+  onChange: (patch: Partial<Block>) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}
+
+export function BlockForm({ block, uploadPrefix, onChange, onSave, onCancel }: Props) {
+  return (
+    <div className="my-6 bg-skin-cream border-2 border-skin-accent rounded-[16px] p-4 md:p-5">
+      <div className="text-xs font-semibold text-skin-muted uppercase tracking-[0.06em] mb-3">
+        Redigerar: {KIND_LABEL[block.type]}
+      </div>
+
+      {block.type === "heading" && (
+        <HeadingForm block={block} onChange={onChange as (p: Partial<HeadingBlock>) => void} />
+      )}
+      {block.type === "paragraph" && (
+        <ParagraphForm block={block} onChange={onChange as (p: Partial<ParagraphBlock>) => void} />
+      )}
+      {block.type === "image" && (
+        <ImageForm
+          block={block}
+          uploadPrefix={uploadPrefix}
+          onChange={onChange as (p: Partial<ImageBlock>) => void}
+        />
+      )}
+      {block.type === "gallery" && (
+        <GalleryForm
+          block={block}
+          uploadPrefix={uploadPrefix}
+          onChange={onChange as (p: Partial<GalleryBlock>) => void}
+        />
+      )}
+      {block.type === "factbox" && (
+        <FactBoxForm block={block} onChange={onChange as (p: Partial<FactBoxBlock>) => void} />
+      )}
+      {block.type === "button" && (
+        <ButtonForm block={block} onChange={onChange as (p: Partial<ButtonBlock>) => void} />
+      )}
+      {block.type === "columns" && (
+        <ColumnsLayoutForm
+          block={block}
+          onChange={onChange as (p: Partial<ColumnsBlock>) => void}
+        />
+      )}
+
+      <div className="mt-4 flex items-center justify-end gap-2">
+        <button
+          onClick={onCancel}
+          className="px-4 py-2 text-skin-ink rounded-full font-semibold text-sm"
+        >
+          Avbryt
+        </button>
+        <button
+          onClick={onSave}
+          className="px-5 py-2 bg-skin-ink text-skin-cream rounded-full font-semibold text-sm"
+        >
+          Klar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function HeadingForm({
+  block,
+  onChange,
+}: {
+  block: HeadingBlock;
+  onChange: (patch: Partial<HeadingBlock>) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <input
+        type="text"
+        value={block.text}
+        onChange={(e) => onChange({ text: e.target.value })}
+        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white font-serif text-[22px]"
+      />
+      <div className="flex items-center gap-3 flex-wrap">
+        <label className="text-[11px] font-semibold text-skin-ink flex items-center gap-2">
+          Nivå
+          <select
+            value={block.level}
+            onChange={(e) => onChange({ level: Number(e.target.value) as 1 | 2 | 3 })}
+            className="px-2 py-1 rounded border border-skin-border bg-white text-sm"
+          >
+            <option value={1}>H1</option>
+            <option value={2}>H2</option>
+            <option value={3}>H3</option>
+          </select>
+        </label>
+        <ColorPicker value={block.color} onChange={(c) => onChange({ color: c })} label="Textfärg" />
+      </div>
+    </div>
+  );
+}
+
+function ParagraphForm({
+  block,
+  onChange,
+}: {
+  block: ParagraphBlock;
+  onChange: (patch: Partial<ParagraphBlock>) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <textarea
+        value={block.text}
+        onChange={(e) => onChange({ text: e.target.value })}
+        rows={6}
+        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-[17px] leading-[1.6] resize-y"
+      />
+      <ColorPicker value={block.color} onChange={(c) => onChange({ color: c })} label="Textfärg" />
+    </div>
+  );
+}
+
+function ImageForm({
+  block,
+  uploadPrefix,
+  onChange,
+}: {
+  block: ImageBlock;
+  uploadPrefix: string;
+  onChange: (patch: Partial<ImageBlock>) => void;
+}) {
+  const preview = transformedUrl(block.path, { width: 600, resize: "contain" });
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="aspect-[16/9] rounded-skin bg-skin-border/60 overflow-hidden flex items-center justify-center">
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview} alt={block.alt} className="w-full h-full object-contain" />
+        ) : (
+          <div className="text-skin-muted text-sm">Ingen bild uppladdad</div>
+        )}
+      </div>
+      <ImageUpload
+        pathPrefix={`${uploadPrefix}/bild`}
+        label={block.path ? "Byt bild" : "Ladda upp bild"}
+        onUploaded={(path) => onChange({ path })}
+      />
+      <input
+        type="text"
+        value={block.alt}
+        onChange={(e) => onChange({ alt: e.target.value })}
+        placeholder="Alt-text"
+        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm"
+      />
+      <input
+        type="text"
+        value={block.caption ?? ""}
+        onChange={(e) => onChange({ caption: e.target.value || undefined })}
+        placeholder="Bildtext"
+        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm"
+      />
+    </div>
+  );
+}
+
+function GalleryForm({
+  block,
+  uploadPrefix,
+  onChange,
+}: {
+  block: GalleryBlock;
+  uploadPrefix: string;
+  onChange: (patch: Partial<GalleryBlock>) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {block.images.map((img, i) => {
+          const preview = transformedUrl(img.path, { width: 400, resize: "cover" });
+          return (
+            <div key={`${img.path}-${i}`} className="relative border border-skin-border rounded-skin overflow-hidden bg-skin-border/60">
+              {preview && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview} alt={img.alt ?? ""} className="w-full aspect-[16/10] object-cover" />
+              )}
+              <button
+                type="button"
+                onClick={() => onChange({ images: block.images.filter((_, idx) => idx !== i) })}
+                aria-label="Ta bort"
+                className="absolute top-1 right-1 w-7 h-7 rounded-full bg-skin-ink/80 text-skin-cream text-xs"
+              >
+                ×
+              </button>
+              <input
+                type="text"
+                value={img.caption ?? ""}
+                onChange={(e) => {
+                  const next = block.images.map((it, idx) =>
+                    idx === i ? { ...it, caption: e.target.value || undefined } : it,
+                  );
+                  onChange({ images: next });
+                }}
+                placeholder="Bildtext"
+                className="w-full px-2 py-1.5 border-t border-skin-border bg-white text-xs"
+              />
+            </div>
+          );
+        })}
+      </div>
+      <ImageUpload
+        pathPrefix={`${uploadPrefix}/galleri`}
+        label="Lägg till bild i galleri"
+        onUploaded={(path) => onChange({ images: [...block.images, { path }] })}
+      />
+    </div>
+  );
+}
+
+function FactBoxForm({
+  block,
+  onChange,
+}: {
+  block: FactBoxBlock;
+  onChange: (patch: Partial<FactBoxBlock>) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <input
+        type="text"
+        value={block.title}
+        onChange={(e) => onChange({ title: e.target.value })}
+        placeholder="Faktarutans rubrik"
+        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white font-semibold text-sm"
+      />
+      <div className="flex flex-col gap-2">
+        {block.facts.map((f, i) => (
+          <div key={f.id} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
+            <input
+              type="text"
+              value={f.label}
+              onChange={(e) => {
+                const next = block.facts.map((it, idx) =>
+                  idx === i ? { ...it, label: e.target.value } : it,
+                );
+                onChange({ facts: next });
+              }}
+              placeholder="Rubrik"
+              className="px-3 py-2 rounded-xl border border-skin-border bg-white text-sm"
+            />
+            <input
+              type="text"
+              value={f.value}
+              onChange={(e) => {
+                const next = block.facts.map((it, idx) =>
+                  idx === i ? { ...it, value: e.target.value } : it,
+                );
+                onChange({ facts: next });
+              }}
+              placeholder="Fakta"
+              className="px-3 py-2 rounded-xl border border-skin-border bg-white text-sm"
+            />
+            <button
+              type="button"
+              onClick={() => onChange({ facts: block.facts.filter((_, idx) => idx !== i) })}
+              aria-label="Ta bort rad"
+              className="w-8 h-8 rounded-full bg-skin-border/70 hover:bg-skin-border text-skin-ink text-sm"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() =>
+          onChange({ facts: [...block.facts, { id: newId("f"), label: "", value: "" }] })
+        }
+        className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 border-[1.5px] border-dashed border-skin-ink rounded-full text-[12.5px] font-semibold text-skin-ink"
+      >
+        + Lägg till rad
+      </button>
+    </div>
+  );
+}
+
+function ButtonForm({
+  block,
+  onChange,
+}: {
+  block: ButtonBlock;
+  onChange: (patch: Partial<ButtonBlock>) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <input
+        type="text"
+        value={block.text}
+        onChange={(e) => onChange({ text: e.target.value })}
+        placeholder="Knapp­text"
+        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm"
+      />
+      <input
+        type="text"
+        value={block.href}
+        onChange={(e) => onChange({ href: e.target.value })}
+        placeholder="URL eller /sökväg"
+        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm font-mono"
+      />
+      <label className="text-[11px] font-semibold text-skin-ink flex items-center gap-2">
+        Stil
+        <select
+          value={block.variant}
+          onChange={(e) => onChange({ variant: e.target.value as "primary" | "secondary" })}
+          className="px-2 py-1 rounded border border-skin-border bg-white text-sm"
+        >
+          <option value="primary">Framhävd</option>
+          <option value="secondary">Mjuk</option>
+        </select>
+      </label>
+    </div>
+  );
+}
+
+function ColumnsLayoutForm({
+  block,
+  onChange,
+}: {
+  block: ColumnsBlock;
+  onChange: (patch: Partial<ColumnsBlock>) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="text-[11px] font-semibold text-skin-ink flex items-center gap-2">
+        Antal kolumner
+        <select
+          value={block.layout}
+          onChange={(e) => {
+            const newLayout = e.target.value as "2-col" | "3-col";
+            const cols =
+              newLayout === "3-col"
+                ? block.columns.length < 3
+                  ? [...block.columns, []]
+                  : block.columns.slice(0, 3)
+                : block.columns.slice(0, 2);
+            onChange({ layout: newLayout, columns: cols });
+          }}
+          className="px-2 py-1 rounded border border-skin-border bg-white text-sm"
+        >
+          <option value="2-col">Två kolumner</option>
+          <option value="3-col">Tre kolumner</option>
+        </select>
+      </label>
+      <p className="text-[11.5px] text-skin-muted leading-[1.5]">
+        Själva innehållet i kolumnerna redigeras på själva sidan — stäng
+        formuläret och använd »+ Lägg till block« inuti varje kolumn.
+      </p>
+    </div>
+  );
+}
+
+export { KIND_LABEL };

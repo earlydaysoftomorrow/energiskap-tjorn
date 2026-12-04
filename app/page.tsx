@@ -1,24 +1,28 @@
-import { TopNav } from "@/components/site/TopNav";
 import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
+import { SiteNav } from "@/components/site/SiteNav";
 import { Hero } from "@/components/home/Hero";
-import { Feed } from "@/components/home/Feed";
+import { HomeSections } from "@/components/home/HomeSections";
+import { HomeSectionsEditor } from "@/components/home/HomeSectionsEditor";
+import { BlockListEditor } from "@/components/cms/BlockListEditor";
+import { BlockRenderer } from "@/components/cms/BlockRenderer";
 import { fetchPage } from "@/lib/cms/fetchPage";
 import { getUserWithRole, canEdit } from "@/lib/auth/getUserWithRole";
-import { DEFAULT_HERO_BOX, DEFAULT_HERO_OVERLAY } from "@/lib/cms/blocks";
+import { DEFAULT_HERO_BOX, DEFAULT_HERO_OVERLAY, defaultHomeSections } from "@/lib/cms/blocks";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [page, user] = await Promise.all([fetchPage("hem"), getUserWithRole()]);
   const editing = canEdit(user);
+  const sections = page?.homeSections ?? defaultHomeSections();
 
   return (
     <>
       {editing && user && <AdminBar displayName={user.displayName} />}
       <main>
         <div className="relative">
-          <TopNav
+          <SiteNav
             variant="transparent"
             showDesktopTools
             signedIn={!!user}
@@ -30,10 +34,42 @@ export default async function HomePage() {
             heroImagePath={page?.heroImagePath ?? null}
             heroBox={page?.heroBox ?? DEFAULT_HERO_BOX}
             heroOverlay={page?.heroOverlay ?? DEFAULT_HERO_OVERLAY}
+            heroHeight={page?.heroHeight ?? 620}
+            heroTitleOnImage={page?.heroTitleOnImage ?? true}
+            heroFadeBottom={page?.heroFadeBottom ?? false}
             canEdit={editing}
           />
         </div>
-        <Feed />
+
+        {/* Custom block-based content (optional, admin-added) */}
+        {page && editing ? (
+          <div className="max-w-prose mx-auto px-6 md:px-10 py-8">
+            <BlockListEditor
+              rowId={page.id}
+              table="pages"
+              column="blocks"
+              initial={page.blocks.filter((b) => b.id !== "hero-title" && b.id !== "hero-intro")}
+              canEdit
+              uploadPrefix={`hem/block`}
+            />
+          </div>
+        ) : page ? (
+          page.blocks.filter((b) => b.id !== "hero-title" && b.id !== "hero-intro").length > 0 ? (
+            <article className="max-w-prose mx-auto px-6 md:px-10 py-8">
+              {page.blocks
+                .filter((b) => b.id !== "hero-title" && b.id !== "hero-intro")
+                .map((b) => (
+                  <BlockRenderer key={b.id} block={b} />
+                ))}
+            </article>
+          ) : null
+        ) : null}
+
+        <HomeSections sections={sections} />
+
+        {editing && page && (
+          <HomeSectionsEditor pageId={page.id} initial={sections} />
+        )}
       </main>
       <BottomTools />
     </>

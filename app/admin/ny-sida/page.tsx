@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { TopNav } from "@/components/site/TopNav";
 import { AdminBar } from "@/components/site/AdminBar";
+import { SiteNav } from "@/components/site/SiteNav";
 import { NewPageForm } from "@/components/admin/NewPageForm";
 import { getUserWithRole, canEdit } from "@/lib/auth/getUserWithRole";
 
@@ -14,7 +14,7 @@ export default async function NyaSida() {
   return (
     <>
       <AdminBar displayName={user.displayName} />
-      <TopNav variant="solid" showDesktopTools signedIn isAdmin={user.role === "admin"} />
+      <SiteNav variant="solid" showDesktopTools signedIn isAdmin={user.role === "admin"} />
       <main className="max-w-xl mx-auto px-5 md:px-10 py-10 md:py-14">
         <h1 className="font-serif text-4xl font-semibold text-skin-ink -tracking-[0.5px] mb-2">
           Ny sida

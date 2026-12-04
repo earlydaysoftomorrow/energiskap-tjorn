@@ -1,6 +1,5 @@
 // Auto-generated types land here via `npm run types:generate`.
-// Minimal hand-written shape for the schema we author in 0002–0005 — replace
-// with generated output once the Supabase project exists.
+// Minimal hand-written shape for the schema we author in 0002–0006.
 
 export type Role = "member" | "editor" | "admin";
 
@@ -10,6 +9,8 @@ export type ProjectStatus = "planning" | "active" | "paused" | "done";
 
 export type GroupKind = "energigemenskap" | "arbetsgrupp" | "natverk" | "annat";
 export type GroupStatus = "proposed" | "active" | "archived";
+
+export type Visibility = "visible" | "hidden" | "archived";
 
 export interface ProfileRow {
   id: string;
@@ -28,6 +29,13 @@ export interface PageRow {
   hero_image_path: string | null;
   hero_box: unknown;
   hero_overlay: unknown;
+  hero_height: number;
+  hero_title_on_image: boolean;
+  hero_fade_bottom: boolean;
+  in_nav: boolean;
+  nav_order: number | null;
+  visibility: Visibility;
+  home_sections: unknown;
   updated_by: string | null;
   updated_at: string;
   created_at: string;
@@ -43,6 +51,7 @@ export interface PostRow {
   group_slug: string | null;
   published_at: string;
   activitypub_id: string | null;
+  visibility: Visibility;
   created_at: string;
   updated_at: string;
 }
@@ -57,6 +66,12 @@ export interface ProjectRow {
   status: ProjectStatus;
   start_date: string | null;
   end_date: string | null;
+  visibility: Visibility;
+  hero_box: unknown;
+  hero_overlay: unknown;
+  hero_height: number;
+  hero_title_on_image: boolean;
+  hero_fade_bottom: boolean;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -72,6 +87,12 @@ export interface GroupRow {
   contact_email: string | null;
   kind: GroupKind;
   status: GroupStatus;
+  visibility: Visibility;
+  hero_box: unknown;
+  hero_overlay: unknown;
+  hero_height: number;
+  hero_title_on_image: boolean;
+  hero_fade_bottom: boolean;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -90,6 +111,12 @@ export interface ActivityRow {
   location: string | null;
   group_slug: string | null;
   project_slug: string | null;
+  visibility: Visibility;
+  hero_box: unknown;
+  hero_overlay: unknown;
+  hero_height: number;
+  hero_title_on_image: boolean;
+  hero_fade_bottom: boolean;
   created_by: string | null;
   created_at: string;
   updated_at: string;

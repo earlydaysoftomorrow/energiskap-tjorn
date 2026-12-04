@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { TopNav } from "@/components/site/TopNav";
 import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
+import { SiteNav } from "@/components/site/SiteNav";
 import { createClient } from "@/lib/supabase/server";
 import { getUserWithRole, canEdit } from "@/lib/auth/getUserWithRole";
 
@@ -16,16 +16,16 @@ export default async function AdminDashboard() {
   const supabase = await createClient();
   const [{ data: pages }, { data: projects }, { data: groups }, { data: profiles }] =
     await Promise.all([
-      supabase.from("pages").select("slug, title, updated_at").order("title"),
-      supabase.from("projects").select("slug, title, status, updated_at").order("updated_at", { ascending: false }),
-      supabase.from("groups").select("slug, title, status, updated_at").order("updated_at", { ascending: false }),
+      supabase.from("pages").select("slug, title, updated_at, visibility, in_nav").order("title"),
+      supabase.from("projects").select("slug, title, status, updated_at, visibility").order("updated_at", { ascending: false }),
+      supabase.from("groups").select("slug, title, status, updated_at, visibility").order("updated_at", { ascending: false }),
       supabase.from("profiles").select("id, display_name, role").order("display_name"),
     ]);
 
   return (
     <>
       <AdminBar displayName={user.displayName} />
-      <TopNav variant="solid" showDesktopTools signedIn isAdmin={user.role === "admin"} />
+      <SiteNav variant="solid" showDesktopTools signedIn isAdmin={user.role === "admin"} />
       <main className="max-w-5xl mx-auto px-5 md:px-14 py-10 md:py-14 pb-28 md:pb-14">
         <h1 className="font-serif text-4xl md:text-5xl font-semibold text-skin-ink -tracking-[0.5px] mb-8">
           Admin
@@ -48,6 +48,9 @@ export default async function AdminDashboard() {
                   <Link href={`/tjorn/${p.slug}`} className="text-skin-ink font-medium no-underline hover:underline flex-1 truncate">
                     {p.title}
                   </Link>
+                  <span className="text-[11px] text-skin-muted">
+                    {p.visibility !== "visible" ? p.visibility : p.in_nav ? "meny" : ""}
+                  </span>
                   <span className="text-[11px] text-skin-muted font-mono">/{p.slug}</span>
                 </li>
               ))}
@@ -70,7 +73,9 @@ export default async function AdminDashboard() {
                   <Link href={`/tjorn/projekt/${p.slug}`} className="text-skin-ink font-medium no-underline hover:underline flex-1 truncate">
                     {p.title}
                   </Link>
-                  <span className="text-[11px] text-skin-muted">{p.status}</span>
+                  <span className="text-[11px] text-skin-muted">
+                    {p.visibility !== "visible" ? p.visibility : p.status}
+                  </span>
                 </li>
               ))}
               {(projects ?? []).length === 0 && (
@@ -92,7 +97,9 @@ export default async function AdminDashboard() {
                   <Link href={`/tjorn/grupper/${g.slug}`} className="text-skin-ink font-medium no-underline hover:underline flex-1 truncate">
                     {g.title}
                   </Link>
-                  <span className="text-[11px] text-skin-muted">{g.status}</span>
+                  <span className="text-[11px] text-skin-muted">
+                    {g.visibility !== "visible" ? g.visibility : g.status}
+                  </span>
                 </li>
               ))}
               {(groups ?? []).length === 0 && (
@@ -115,8 +122,7 @@ export default async function AdminDashboard() {
               ))}
             </ul>
             <p className="mt-3 text-[11.5px] text-skin-muted leading-[1.5]">
-              Rolländringar görs tills vidare via SQL:{" "}
-              <code className="font-mono">update energiskap_tjorn.profiles set role = &apos;admin&apos; where id = &apos;…&apos;;</code>
+              Rolländringar görs tills vidare via SQL.
             </p>
           </section>
         </div>

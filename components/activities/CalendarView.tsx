@@ -27,6 +27,22 @@ function groupByDay(acts: Props["activities"]) {
   return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
 }
 
+function fmtTime(d: Date) {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function periodLabel(startsAt: string, endsAt: string | null): string {
+  const s = new Date(startsAt);
+  if (!endsAt) return fmtTime(s);
+  const e = new Date(endsAt);
+  const sameDay =
+    s.getFullYear() === e.getFullYear() &&
+    s.getMonth() === e.getMonth() &&
+    s.getDate() === e.getDate();
+  if (sameDay) return `${fmtTime(s)}–${fmtTime(e)}`;
+  return `${fmtTime(s)} → ${e.getDate()}/${e.getMonth() + 1} ${fmtTime(e)}`;
+}
+
 export function CalendarView({ activities }: Props) {
   const now = Date.now();
   const future = activities
@@ -62,15 +78,11 @@ export function CalendarView({ activities }: Props) {
             </div>
             <ul className="flex flex-col gap-3">
               {items.map((a) => {
-                const t = new Date(a.starts_at);
-                const timeLabel = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
                 const cover = transformedUrl(a.cover_image_path, { width: 160, height: 120, resize: "cover" });
                 const body = (
-                  <div
-                    className="bg-skin-surface border border-skin-border rounded-[14px] p-4 md:p-5 flex gap-4 items-start no-underline"
-                  >
-                    <div className="flex-shrink-0 font-mono text-sm text-skin-primary font-semibold min-w-[48px]">
-                      {timeLabel}
+                  <div className="bg-skin-surface border border-skin-border rounded-[14px] p-4 md:p-5 flex gap-4 items-start no-underline">
+                    <div className="flex-shrink-0 font-mono text-[11.5px] text-skin-primary font-semibold min-w-[72px]">
+                      {periodLabel(a.starts_at, a.ends_at)}
                     </div>
                     {cover && (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -80,9 +92,7 @@ export function CalendarView({ activities }: Props) {
                       <div className="font-serif text-[18px] font-semibold text-skin-ink leading-[1.3]">
                         {a.title}
                       </div>
-                      {a.location && (
-                        <div className="mt-0.5 text-[12.5px] text-skin-muted">{a.location}</div>
-                      )}
+                      {a.location && <div className="mt-0.5 text-[12.5px] text-skin-muted">{a.location}</div>}
                       {(a.lead || a.description) && (
                         <p className="mt-2 text-[14px] leading-[1.55] text-skin-ink/85">
                           {a.lead || a.description}

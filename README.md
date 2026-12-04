@@ -1,48 +1,60 @@
 # Energiskap Tjörn
 
 Publik sajt och PWA för föreningen Energiskap Tjörn. Next.js 16 App Router
-+ Supabase + Tailwind. Delar Supabase-instansen `kooperativen` med andra
-kooperativ-sajter via PostgreSQL-scheman (`energiskap_tjorn`).
++ Supabase + Tailwind + @dnd-kit. Delar Supabase-instansen `kooperativen` med
+andra kooperativ-sajter via PostgreSQL-scheman (`energiskap_tjorn`).
 
 ## Vad finns just nu
 
 **Innehåll**
-- `/` — hemsidan med redigerbar hero + flöde av publicerade inlägg
-- `/tjorn/[slug]` — valfri CMS-sida (om-foreningen etc.), inline-redigerbar
-- `/tjorn/projekt` + `/tjorn/projekt/[slug]` — masonry grid och detaljsidor
-- `/tjorn/grupper` + `/tjorn/grupper/[slug]` — lista och detaljsidor
-- `/tjorn/aktiviteter` + `/tjorn/aktiviteter/[slug]` — kalender och detaljsidor
-- `/admin` + `/admin/ny-sida` — admin-dashboard och skapa sida
+- `/` — hemsida med redigerbar hero, egna block, och konfigurerbara sektioner
+  (flöde, projekt, aktiviteter, grupper)
+- `/tjorn/[slug]` — valfri CMS-sida med egen hero, block, nav-styrning
+- `/tjorn/projekt` + `/[slug]` — masonry **eller** kompakt kvadratisk vy
+- `/tjorn/grupper` + `/[slug]` — lista + "Starta ny grupp"-flow
+- `/tjorn/aktiviteter` + `/[slug]` — kalender med period, detaljsidor
+- `/admin` + `/admin/ny-sida`
 - `/login`
 
-**Admin / inline-redigering**
-- Aktiv-markering i topp- och bottenmeny baserat på rutt
-- Funktionell Verktyg-dropdown på desktop (hover/klick)
-- Hero-ruta (ersätter pratbubblan) med inline-inställningar: position (9-grid),
-  avstånd X/Y, max-bredd, rundning, ram, opacitet, bakgrundsfärg, textfärg
-- Overlay över bakgrundsbilden: färg, styrka, gradient (jämn/mörk topp/
-  mörk botten/vinjett)
-- Textfärg på rubriker och brödtext — flytande färgpalett dyker upp när
-  textblock är fokuserat
-- Block-editor för projekt-, grupp- och aktivitetssidor med sex block­typer:
-  rubrik, text, bild, bildgalleri, faktaruta, knapp
-- Full-bredd hero-bild på projekt-, grupp- och aktivitetsdetalj (täcker
-  toppen men inte hela sidhöjden)
-- Ingress som egen inline-redigerbar text under rubrik
-- Flera bilder via bildblock och galleri­block
-- Faktaruta med rubrik + rader med etikett + värde
-- Skapa ny sida, nytt projekt, ny grupp, ny aktivitet — alla med slug + omslag
+**Admin-funktioner**
+- **Toppmeny byggs automatiskt** från sidor med `in_nav = true` i databasen.
+  Varje sida har en toggle "Visas i toppmeny" + sorteringsnummer.
+- **Verktyg-dropdown på desktop** — hover öppnar, invisible bridge och 220 ms
+  stängningstimeout gör att muspekaren hinner in.
+- **Aktiv-markering** på nav baserat på rutt.
+- **Hero-inställningar per sida** (hem, projekt, grupper, aktiviteter, CMS-sidor):
+  - Hero-höjd (slider)
+  - Rubrik på bilden eller under
+  - Mjuk övergång i botten
+  - Overlay: färg, styrka, gradient
+  - Innehållsruta: 9-grid-placering, bredd, rundning, ram, opacitet, färger
+- **Textfärg** på alla rubriker och brödtext via flytande toolbar vid fokus
+- **Block-editor** med sju block­typer: rubrik, text, bild, bildgalleri,
+  faktaruta, knapp, **kolumner** (2 eller 3 kolumner)
+- **Drag-n-drop** för att omordna block på en sida (och sektioner på hemmet)
+- **Kolumn-block** — placera block till vänster, mitten, höger
+- **Visibility** på sidor, projekt, grupper, aktiviteter, inlägg:
+  - Synlig / Dold / Arkiverad
+  - Radera permanent
+  - Duplicera (kopia med `-kopia-<hash>`, visibility=hidden)
+- **Period på aktiviteter** — både start och slut (datetime-local)
+- **Startsidans sektioner** — admin konfigurerar:
+  - Vilka sektioner som visas
+  - Rubrik per sektion
+  - Antal poster per sektion
+  - Ordning (drag-n-drop)
+  - Lägg till / ta bort
 
 ## Migreringar
 
 Kör i ordning i Supabase SQL Editor:
 
-1. `0001_init_common.sql` — delade helpers
-2. `0002_init_energiskap_tjorn.sql` — profiles, pages, posts
-3. `0003_projects_groups_activities.sql` — projekt/grupper/aktiviteter
-4. `0004_storage.sql` — Storage-bucket + policies
-5. `0005_hero_styling_and_rich_blocks.sql` — hero_box/hero_overlay + ingress
-   och body-blocks på aktiviteter
+1. `0001_init_common.sql`
+2. `0002_init_energiskap_tjorn.sql`
+3. `0003_projects_groups_activities.sql`
+4. `0004_storage.sql`
+5. `0005_hero_styling_and_rich_blocks.sql`
+6. `0006_navigation_status_columns_home.sql`
 
 Efter 0002: **Settings › Data API › Exposed schemas** → `common, energiskap_tjorn`.
 
@@ -61,41 +73,14 @@ npm install
 npm run dev
 ```
 
-## Kommer i Steg 4
+## Beroenden tillagda i Steg 4
 
-- ActivityPub-stöd (följ, utgående posts, inbox, WebFinger)
-- Användarhantering-UI för admin
+- `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` — drag-n-drop
+
+## Kommer i Steg 5
+
+- ActivityPub (följ, utgående posts, inbox, WebFinger)
+- Användarhantering-UI för admin (rolländringar utan SQL)
 - Verktygen: Beredskapsanalys, Energikarta, Butik
 - Realtid-uppdatering av flödet
 - Push notifications
-
-## Filstruktur
-
-```
-app/
-├── page.tsx                            ← Hem
-├── tjorn/
-│   ├── [slug]/                         ← CMS-sidor (om-foreningen, nya)
-│   ├── projekt/ + [slug]/
-│   ├── grupper/ + [slug]/
-│   └── aktiviteter/ + [slug]/
-├── admin/ + ny-sida/
-├── (auth)/login/
-components/
-├── site/                               ← TopNav (active + dropdown), BottomTools, AdminBar
-├── home/                               ← Hero, HeroBox, HeroOverlay, HeroBackground, HeroSettingsPanel, Feed
-├── cms/                                ← BlockRenderer, BlockListEditor, EditableText, ColorPicker, EditablePage
-├── posts/                              ← ComposeButton, ComposePostDialog
-├── projects/                           ← ProjectCard, ProjectHeroCover, NewProjectDialog, EditableSummary
-├── groups/                             ← GroupCard, GroupHeroCover, StartGroupFlow
-├── activities/                         ← CalendarView, ActivityHeroCover, EditableActivityLead, NewActivityDialog
-├── media/                              ← ImageUpload
-├── admin/                              ← NewPageForm
-└── auth/                               ← LoginForm
-lib/
-├── supabase/                           ← Client, server, middleware
-├── cms/                                ← Blocks (6 typer + HeroBox/Overlay), fetchPage
-├── auth/                               ← getUserWithRole
-├── media/                              ← Storage URLs + bildkomprimering
-└── types/database.ts
-```
