@@ -66,10 +66,7 @@ export function Hero({
         className="mt-2.5 md:mt-4 text-[13.5px] md:text-[16px] leading-[1.5] opacity-90 max-w-[430px]"
       />
       <div className="mt-4 hidden md:flex items-center gap-3">
-        <a
-          href="/bli-medlem"
-          className="px-5 py-3 bg-skin-accent text-skin-ink border-2 border-skin-ink rounded-full text-[14px] font-semibold no-underline"
-        >
+        <a href="/bli-medlem" className="site-btn">
           Bli medlem
         </a>
         <a

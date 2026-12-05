@@ -93,15 +93,37 @@ export function PageLayoutSettings({ table, rowId, initialWidth, initialBg }: Pr
         <div className="text-[11px] font-semibold text-skin-muted uppercase tracking-[0.06em] mb-2">
           Bakgrundsfärg
         </div>
+        {bg === null ? (
+          <div className="flex items-center gap-2 mb-2">
+            <span className="inline-block w-5 h-5 rounded-full border-2 border-skin-border bg-[conic-gradient(from_0deg,rgba(0,0,0,0.05),rgba(0,0,0,0))]" />
+            <span className="text-[12.5px] text-skin-ink flex-1">
+              Använder sajtens standardfärg
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 mb-2">
+            <span className="inline-block w-5 h-5 rounded-full border-2 border-skin-border" style={{ background: bg }} />
+            <span className="text-[12.5px] text-skin-ink flex-1">Egen färg på denna sida</span>
+            <button
+              onClick={() => {
+                setBg(null);
+                void save({ background_color: null });
+              }}
+              className="text-[11px] text-skin-primary underline underline-offset-2"
+            >
+              Använd sajtens standard
+            </button>
+          </div>
+        )}
         <ColorPicker
           value={bg ?? undefined}
           onChange={(c) => {
             setBg(c ?? null);
             void save({ background_color: c ?? null });
           }}
-          label="Färg"
+          label="Välj"
+          allowClear={false}
         />
-        <p className="text-[11px] text-skin-muted mt-2">Lämna tom för sajtens standardfärg.</p>
 
         {busy && <div className="mt-2 text-[11px] text-skin-muted">Sparar …</div>}
       </div>

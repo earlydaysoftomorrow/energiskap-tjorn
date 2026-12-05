@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { ProjectCardMasonry } from "@/components/projects/ProjectCard";
+import { ProjectCardSquare } from "@/components/projects/ProjectCard";
 import { parseVisibility } from "@/lib/cms/blocks";
 import type { ProjectStatus, Visibility } from "@/lib/types/database";
 
@@ -41,9 +41,9 @@ export async function HomeProjectsSection({ title, limit = 6 }: { title: string;
           Alla projekt →
         </Link>
       </div>
-      <div className="columns-1 sm:columns-2 lg:columns-3 gap-5">
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {rows.map((p) => (
-          <ProjectCardMasonry key={p.slug} project={p} />
+          <ProjectCardSquare key={p.slug} project={p} />
         ))}
       </div>
     </section>

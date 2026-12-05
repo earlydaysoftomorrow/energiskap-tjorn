@@ -51,9 +51,7 @@ export function CalendarView({ activities }: Props) {
 
   if (future.length === 0) {
     return (
-      <div className="py-12 text-center text-skin-muted">
-        Inga kommande aktiviteter just nu.
-      </div>
+      <div className="py-12 text-center text-skin-muted">Inga kommande aktiviteter just nu.</div>
     );
   }
 
@@ -76,25 +74,31 @@ export function CalendarView({ activities }: Props) {
                 </div>
               </div>
             </div>
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-4">
               {items.map((a) => {
-                const cover = transformedUrl(a.cover_image_path, { width: 160, height: 120, resize: "cover" });
+                const cover = transformedUrl(a.cover_image_path, { width: 480, height: 320, resize: "cover" });
                 const body = (
-                  <div className="bg-skin-surface border border-skin-border rounded-[14px] p-4 md:p-5 flex gap-4 items-start no-underline">
-                    <div className="flex-shrink-0 font-mono text-[11.5px] text-skin-primary font-semibold min-w-[72px]">
-                      {periodLabel(a.starts_at, a.ends_at)}
-                    </div>
+                  <div className="bg-skin-surface border border-skin-border rounded-[16px] overflow-hidden flex no-underline hover:shadow-[0_8px_24px_rgba(20,32,40,0.08)] transition">
                     {cover && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cover} alt="" className="w-20 h-16 object-cover rounded-[8px] flex-shrink-0" />
+                      <img
+                        src={cover}
+                        alt=""
+                        className="w-32 md:w-48 h-auto object-cover flex-shrink-0 self-stretch"
+                      />
                     )}
-                    <div className="flex-1 min-w-0">
-                      <div className="font-serif text-[18px] font-semibold text-skin-ink leading-[1.3]">
+                    <div className="flex-1 min-w-0 p-4 md:p-5">
+                      <div className="font-mono text-[11.5px] text-skin-primary font-semibold mb-1.5">
+                        {periodLabel(a.starts_at, a.ends_at)}
+                      </div>
+                      <div className="font-serif text-[18px] md:text-[20px] font-semibold text-skin-ink leading-[1.3]">
                         {a.title}
                       </div>
-                      {a.location && <div className="mt-0.5 text-[12.5px] text-skin-muted">{a.location}</div>}
+                      {a.location && (
+                        <div className="mt-1 text-[12.5px] text-skin-muted">{a.location}</div>
+                      )}
                       {(a.lead || a.description) && (
-                        <p className="mt-2 text-[14px] leading-[1.55] text-skin-ink/85">
+                        <p className="mt-2 text-[14px] leading-[1.55] text-skin-ink/85 line-clamp-2">
                           {a.lead || a.description}
                         </p>
                       )}

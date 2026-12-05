@@ -8,8 +8,13 @@ export async function SiteFooter() {
   const editing = canEdit(user);
 
   return (
-    <footer className="mt-20 border-t border-skin-border bg-skin-cream/50 relative z-10">
-      <div className="max-w-6xl mx-auto px-5 md:px-14 py-10 md:py-14 pb-28 md:pb-16">
+    <footer
+      className="mt-20 border-t border-skin-border relative z-10 w-full"
+      style={{
+        background: settings.footerBackgroundColor ?? "rgba(245, 238, 224, 0.5)",
+      }}
+    >
+      <div className="w-full px-5 md:px-14 py-10 md:py-14 pb-28 md:pb-16">
         {editing ? (
           <EditableFooter initialBlocks={settings.footerBlocks} />
         ) : (

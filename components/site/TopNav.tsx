@@ -202,16 +202,10 @@ export function TopNav({
           )}
           {!signedIn && (
             <>
-              <Link
-                href="/bli-medlem"
-                className="px-[18px] py-2.5 border-[1.5px] border-skin-ink text-skin-ink rounded-full text-[13.5px] font-semibold no-underline"
-              >
+              <Link href="/bli-medlem" className="site-btn site-btn-secondary">
                 Bli medlem
               </Link>
-              <Link
-                href="/login"
-                className="px-5 py-2.5 bg-skin-ink text-skin-cream rounded-full text-[13.5px] font-semibold no-underline"
-              >
+              <Link href="/login" className="site-btn">
                 Logga in
               </Link>
             </>

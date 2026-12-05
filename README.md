@@ -1,50 +1,7 @@
 # Energiskap Tjörn
 
 Publik sajt och PWA för föreningen Energiskap Tjörn. Next.js 16 App Router +
-Supabase + Tailwind + @dnd-kit. Delar Supabase-instansen `kooperativen` med
-andra kooperativ-sajter via PostgreSQL-scheman (`energiskap_tjorn`).
-
-## Vad finns just nu
-
-**Innehåll**
-- `/` — hemsida med redigerbar hero, egna block, konfigurerbara sektioner
-- `/tjorn/[slug]` — valfri CMS-sida
-- `/tjorn/projekt` + `/[slug]` — projektlista (bred/kompakt) + detaljsidor
-- `/tjorn/grupper` + `/[slug]` — lista med "Starta ny grupp"-flow + detaljsidor
-- `/tjorn/aktiviteter` + `/[slug]` — kalender (med period) + detaljsidor
-- `/admin` + `/admin/ny-sida` + `/admin/installningar`
-- `/login`
-- `/api/activities/[slug]/ics` — kalender­fil (Apple/Outlook)
-
-**Sajtinställningar (`/admin/installningar`)**
-- Sajtens namn (för meta + footer)
-- Rubrik i toppmenyn (visas bredvid loggan)
-- Egen logga (PNG/SVG, ersätter default-SVG)
-- Standardbakgrund för sajten
-
-**Sidfot på alla sidor**
-- Inline-redigerbar via vanlig block-editor (text, bild, dokument, instagram …)
-- Sparas i `site_settings.footer_blocks`
-
-**Per-sida layout (`PageLayoutSettings` admin-pill)**
-- Innehållsbredd: **Smal / Bred / Full**
-- Bakgrundsfärg (eller sajtens standard)
-
-**Nya block-typer**
-- **Dokument** — admin laddar upp PDF/DOC/XLSX, varje dokument listas med
-  typetikett + öppna-knapp
-- **Instagram** — profilkort + upp till 6 embeddade inlägg via officiell
-  `/embed`-iframe
-
-**Aktiviteter**
-- Både start- och sluttid (period)
-- **Utvalda bilder** — bildstrip under rubriken, separat från hero
-- "Lägg till i kalender"-knapp: Google Calendar + .ics för Apple/Outlook
-
-**Hero-inställningar**
-- Byt bild-knappen flyttad under toppnaven (z-40, top-24/28)
-- Hero-höjd, rubrikplacering (på/under bild), mjuk botten
-- Overlay (färg, styrka, gradient), innehållsruta (position/färg/opacitet)
+Supabase + Tailwind + @dnd-kit.
 
 ## Migreringar
 
@@ -57,38 +14,66 @@ Kör i ordning i Supabase SQL Editor:
 5. `0005_hero_styling_and_rich_blocks.sql`
 6. `0006_navigation_status_columns_home.sql`
 7. `0007_site_settings_layout_blocks.sql`
+8. `0008_fonts_buttons_footer.sql`
 
-## Admin
+Efter 0002: **Settings › Data API › Exposed schemas** → `common, energiskap_tjorn`.
 
-```sql
-update energiskap_tjorn.profiles set role = 'admin' where id = '<din uuid>';
-```
+## Sajtinställningar (`/admin/installningar`)
 
-## Dokumentuppladdning
+- Namn + rubrik i toppmenyn
+- Egen logga (PNG/SVG)
+- **Typsnitt** — välj mellan 4 rubrikfonts (Fraunces, Playfair Display, DM Serif
+  Display, Space Grotesk) och 4 bodyfonts (Inter, Manrope, Lora, Source Sans 3).
+  Alla är Google Fonts, bytet slår igenom på hela sajten vid nästa laddning.
+- **Knappstil** — form (pill/rundad/rak), bakgrund, text, ram. Appliceras på
+  knappar med klassen `site-btn` (hero-CTA, "Bli medlem", "Logga in").
+- Standardbakgrund (sajtgemensam)
+- **Sidfotens bakgrund**
 
-Dokument lagras i samma bucket `energiskap-tjorn` under prefix `<sida>/dokument/`.
-Publik läs, admin skriv — RLS är satt i migration 0004.
+## Per-sida layout
 
-## Instagram-blocket
+Admin-pill "Layout: Smal/Bred/Full" på varje detalj­sida:
+- Innehållsbredd
+- Bakgrundsfärg per sida — med tydlig "Använd sajtens standard"-knapp när färg
+  är satt. Lämnas den oset används site-värdet.
 
-Vi använder Instagrams officiella embed-iframe (`<url>/embed`). Inget API-konto
-behövs. Begränsningar:
-- Besökaren måste kunna nå instagram.com (uBlock Origin m.fl. kan blockera)
-- Posten måste vara offentlig
-- En embed per inlägg; inget "live-flöde" från en profil
+## Dra-och-släpp mellan kolumner
+
+Du kan dra block **in i**, **ut ur** och **mellan** kolumner i kolumn-blocket.
+Tomma kolumner markerar sig med orangea högdagrer när du drar över dem. Själva
+kolumn-blocket kan inte hamna inuti en annan kolumn.
+
+## Nya block-typer
+
+- **Dokument** — admin laddar upp PDF/DOC/XLSX, visas som lista med öppna-knappar
+- **Instagram** — profilkort + upp till 6 embeddade inlägg via officiell iframe
+
+## Aktiviteter
+
+- Period (start + slut)
+- **Utvald omslagsbild** visas som en stor 192×auto-thumbnail till vänster i
+  kalendern (tidigare liten 80×64). Samma bild som används på detaljsidans hero.
+- Separata "utvalda bilder"-bildstrip på detaljsidan
+- "Lägg till i kalender"-knapp (Google + .ics)
+
+## Startsidan
+
+- Pågående projekt-sektionen är nu kompakt (kvadratiska 2-5 kolumners-kort), så
+  det tar mindre plats.
+- Sektioner är konfigurerbara (drag, rubrik, antal, synlighet)
 
 ## Lokal utveckling
 
 ```sh
 cp .env.example .env.local
-# Fyll i NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY
 npm install
 npm run dev
 ```
 
-## Kommer i Steg 6
+## Kommer i Steg 7
 
-- Verktyget **Tjörns energikarta** (Fas 1): MapLibre + Lantmäteri-tiles +
-  Vindbrukskollen-import + sifferruta med Tjörns elstatistik
-- Användarhantering-UI för admin (rolländringar utan SQL)
-- ActivityPub (följ, utgående posts, inbox, WebFinger)
+- Flexibel block­placering (bredd per block — ersätter behovet av kolumn-block
+  i de flesta fall)
+- Verktyget **Tjörns energikarta** (Fas 1)
+- Användarhantering-UI för admin
+- ActivityPub

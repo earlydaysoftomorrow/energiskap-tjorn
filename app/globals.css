@@ -17,6 +17,18 @@
   --skin-cream: #f5eee0;
   --skin-ink: #142028;
   --skin-radius: 16px;
+
+  /* Font-variabler — bindas till konkreta fonts i layout.tsx baserat
+     på admin-inställningar. */
+  --font-heading: var(--font-fraunces);
+  --font-body: var(--font-inter);
+
+  /* Knappstil — sätts från site_settings.button_style på body */
+  --skin-btn-bg: #142028;
+  --skin-btn-text: #f5eee0;
+  --skin-btn-radius: 999px;
+  --skin-btn-border-width: 0px;
+  --skin-btn-border-color: #142028;
 }
 
 html,
@@ -27,18 +39,38 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Sajtens primära knapp. Applicera på knappar/länkar som ska följa
+   sajtens knappstil. Admin kan justera via site_settings. */
+.site-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+  font-size: 14px;
+  background: var(--skin-btn-bg);
+  color: var(--skin-btn-text);
+  border-radius: var(--skin-btn-radius);
+  border: var(--skin-btn-border-width) solid var(--skin-btn-border-color);
+  text-decoration: none;
+  transition: transform 100ms ease-out, filter 100ms ease-out;
+  cursor: pointer;
 }
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+.site-btn:hover { filter: brightness(1.08); }
+.site-btn:active { transform: translateY(1px); }
+.site-btn.site-btn-secondary {
+  background: transparent;
+  color: var(--skin-ink);
+  border-width: 1.5px;
+  border-color: var(--skin-ink);
 }
 
 /* Inline-editor markers */
-[data-editable="true"] {
-  position: relative;
-}
+[data-editable="true"] { position: relative; }
 [data-editable="true"]:focus-within {
   outline: 1.5px dashed var(--skin-accent);
   outline-offset: 4px;

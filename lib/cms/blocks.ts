@@ -59,9 +59,9 @@ export interface ColumnsBlock {
 
 export interface DocumentFile {
   id: string;
-  name: string;      // visningsnamn (filnamnet som default)
-  path: string;      // Supabase storage path
-  size?: number;     // bytes
+  name: string;
+  path: string;
+  size?: number;
   mime?: string;
 }
 
@@ -75,9 +75,9 @@ export interface DocumentsBlock {
 export interface InstagramBlock {
   id: string;
   type: "instagram";
-  username: string;            // t.ex. "energiskaptjorn"
-  posts: { url: string }[];    // 0–6 inläggs-URL:er som embeddas
-  showProfileCard: boolean;    // visa profil-länk + följ-knapp
+  username: string;
+  posts: { url: string }[];
+  showProfileCard: boolean;
 }
 
 export type Block =
@@ -257,7 +257,7 @@ export function defaultHomeSections(): HomeSection[] {
   ];
 }
 
-// ─── Visibility ──────────────────────────────────────────────────────────────
+// ─── Visibility / width ─────────────────────────────────────────────────────
 
 export type Visibility = "visible" | "hidden" | "archived";
 
@@ -265,8 +265,6 @@ export function parseVisibility(raw: unknown): Visibility {
   if (raw === "hidden" || raw === "archived") return raw;
   return "visible";
 }
-
-// ─── Content width ───────────────────────────────────────────────────────────
 
 export type ContentWidth = "narrow" | "wide" | "full";
 
@@ -306,6 +304,70 @@ export function parseActivityImages(raw: unknown): ActivityImage[] {
   return out;
 }
 
+// ─── Fonts & button style ───────────────────────────────────────────────────
+
+export type FontHeading = "fraunces" | "playfair" | "dm-serif" | "space-grotesk";
+export type FontBody = "inter" | "manrope" | "lora" | "source-sans";
+
+export const HEADING_FONT_LABEL: Record<FontHeading, string> = {
+  fraunces: "Fraunces — varm serif (default)",
+  playfair: "Playfair Display — klassisk serif",
+  "dm-serif": "DM Serif Display — editorial serif",
+  "space-grotesk": "Space Grotesk — modern grotesk",
+};
+
+export const BODY_FONT_LABEL: Record<FontBody, string> = {
+  inter: "Inter — humanist sans (default)",
+  manrope: "Manrope — rundad sans",
+  lora: "Lora — serif för brödtext",
+  "source-sans": "Source Sans 3 — ren sans",
+};
+
+export function parseFontHeading(raw: unknown): FontHeading {
+  if (raw === "playfair" || raw === "dm-serif" || raw === "space-grotesk") return raw;
+  return "fraunces";
+}
+export function parseFontBody(raw: unknown): FontBody {
+  if (raw === "manrope" || raw === "lora" || raw === "source-sans") return raw;
+  return "inter";
+}
+
+export type ButtonShape = "pill" | "rounded" | "square";
+
+export interface ButtonStyle {
+  shape: ButtonShape;
+  background_color: string;
+  text_color: string;
+  border_width: number;
+  border_color: string;
+}
+
+export const DEFAULT_BUTTON_STYLE: ButtonStyle = {
+  shape: "pill",
+  background_color: "#142028",
+  text_color: "#F5EEE0",
+  border_width: 0,
+  border_color: "#142028",
+};
+
+export function parseButtonStyle(raw: unknown): ButtonStyle {
+  if (!raw || typeof raw !== "object") return DEFAULT_BUTTON_STYLE;
+  const s = raw as Partial<ButtonStyle>;
+  return {
+    shape: s.shape === "rounded" || s.shape === "square" ? s.shape : "pill",
+    background_color: typeof s.background_color === "string" ? s.background_color : DEFAULT_BUTTON_STYLE.background_color,
+    text_color: typeof s.text_color === "string" ? s.text_color : DEFAULT_BUTTON_STYLE.text_color,
+    border_width: typeof s.border_width === "number" ? s.border_width : 0,
+    border_color: typeof s.border_color === "string" ? s.border_color : DEFAULT_BUTTON_STYLE.border_color,
+  };
+}
+
+export const BUTTON_RADIUS_PX: Record<ButtonShape, number> = {
+  pill: 999,
+  rounded: 12,
+  square: 4,
+};
+
 // ─── Site settings ───────────────────────────────────────────────────────────
 
 export interface SiteSettings {
@@ -313,7 +375,11 @@ export interface SiteSettings {
   navTitle: string;
   logoImagePath: string | null;
   backgroundColor: string | null;
+  footerBackgroundColor: string | null;
   footerBlocks: Block[];
+  fontHeading: FontHeading;
+  fontBody: FontBody;
+  buttonStyle: ButtonStyle;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -321,5 +387,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   navTitle: "Energiskap Tjörn",
   logoImagePath: null,
   backgroundColor: null,
+  footerBackgroundColor: null,
   footerBlocks: [],
+  fontHeading: "fraunces",
+  fontBody: "inter",
+  buttonStyle: DEFAULT_BUTTON_STYLE,
 };
