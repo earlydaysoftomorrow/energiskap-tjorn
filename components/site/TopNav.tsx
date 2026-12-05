@@ -29,6 +29,8 @@ interface Props {
   signedIn?: boolean;
   isAdmin?: boolean;
   navLinks: NavLink[];
+  navTitle: string;
+  logoImagePath: string | null;
 }
 
 export function TopNav({
@@ -37,6 +39,8 @@ export function TopNav({
   signedIn = false,
   isAdmin = false,
   navLinks,
+  navTitle,
+  logoImagePath,
 }: Props) {
   const pathname = usePathname();
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -48,50 +52,48 @@ export function TopNav({
   }, []);
 
   function openTools() {
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current);
-      closeTimer.current = null;
-    }
+    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
     setToolsOpen(true);
   }
-
   function scheduleClose() {
     if (closeTimer.current) clearTimeout(closeTimer.current);
     closeTimer.current = setTimeout(() => setToolsOpen(false), 220);
   }
 
-  const navBg =
-    variant === "transparent"
-      ? "bg-white/0"
-      : "bg-skin-cream border-b border-skin-border";
+  const navBg = variant === "transparent" ? "bg-white/0" : "bg-skin-cream border-b border-skin-border";
+
+  // Split nav title: "Energiskap Tjörn" → "Energiskap" + "Tjörn" for the 2-line mobile logo
+  const titleParts = navTitle.trim().split(/\s+/);
+  const firstLine = titleParts.length > 1 ? titleParts.slice(0, -1).join(" ") : navTitle;
+  const secondLine = titleParts.length > 1 ? titleParts[titleParts.length - 1] : null;
 
   return (
     <header className={`${navBg} relative z-20 w-full`} aria-label="Huvudnavigation">
       {/* Mobile */}
       <div className="md:hidden flex items-center justify-between px-5 py-4">
         <Link href="/" className="flex items-center gap-2.5 text-skin-ink no-underline">
-          <LogoMark size={36} />
+          <LogoMark size={36} customLogoPath={logoImagePath} />
           <span className="font-serif font-semibold leading-none text-[19px] -tracking-[0.2px]">
-            Energiskap<br />
-            <span className="text-skin-sea">Tjörn</span>
+            {secondLine ? (
+              <>
+                {firstLine}<br />
+                <span className="text-skin-sea">{secondLine}</span>
+              </>
+            ) : (
+              firstLine
+            )}
           </span>
         </Link>
         <div className="flex items-center gap-2">
           {signedIn && <ComposeButton compact />}
-          <button
-            aria-label="Meny"
-            className="w-10 h-10 rounded-full bg-white/65 backdrop-blur flex items-center justify-center"
-          >
+          <button aria-label="Meny" className="w-10 h-10 rounded-full bg-white/65 backdrop-blur flex items-center justify-center">
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 6h18M3 12h18M3 18h18" stroke="#142028" strokeWidth="2" strokeLinecap="round" />
             </svg>
           </button>
         </div>
       </div>
-      <nav
-        aria-label="Innehåll"
-        className="md:hidden px-5 pb-3 flex gap-2 overflow-x-auto no-scrollbar"
-      >
+      <nav aria-label="Innehåll" className="md:hidden px-5 pb-3 flex gap-2 overflow-x-auto no-scrollbar">
         {navLinks.map((l) => {
           const active = isActive(pathname, l.href);
           return (
@@ -100,9 +102,7 @@ export function TopNav({
               href={l.href}
               aria-current={active ? "page" : undefined}
               className={`px-3.5 py-2 rounded-full text-[13px] whitespace-nowrap no-underline ${
-                active
-                  ? "bg-skin-ink text-skin-cream font-semibold"
-                  : "bg-white/80 backdrop-blur text-skin-ink font-medium"
+                active ? "bg-skin-ink text-skin-cream font-semibold" : "bg-white/80 backdrop-blur text-skin-ink font-medium"
               }`}
             >
               {l.label}
@@ -114,16 +114,13 @@ export function TopNav({
       {/* Desktop */}
       <div className="hidden md:flex items-center justify-between px-14 pt-6">
         <Link href="/" className="flex items-center gap-3.5 text-skin-ink no-underline">
-          <LogoMark size={52} />
+          <LogoMark size={52} customLogoPath={logoImagePath} />
           <span className="font-serif font-semibold text-[24px] leading-none -tracking-[0.3px]">
-            Energiskap Tjörn
+            {navTitle}
           </span>
         </Link>
 
-        <nav
-          aria-label="Huvudmeny"
-          className="flex items-center gap-1 bg-white/72 backdrop-blur-sm p-1.5 rounded-full relative"
-        >
+        <nav aria-label="Huvudmeny" className="flex items-center gap-1 bg-white/72 backdrop-blur-sm p-1.5 rounded-full relative">
           {navLinks.map((l) => {
             const active = isActive(pathname, l.href);
             return (
@@ -132,9 +129,7 @@ export function TopNav({
                 href={l.href}
                 aria-current={active ? "page" : undefined}
                 className={`px-[18px] py-2.5 rounded-full text-sm no-underline ${
-                  active
-                    ? "bg-skin-ink text-skin-cream font-semibold"
-                    : "text-skin-ink font-medium hover:bg-white/60"
+                  active ? "bg-skin-ink text-skin-cream font-semibold" : "text-skin-ink font-medium hover:bg-white/60"
                 }`}
               >
                 {l.label}
@@ -142,32 +137,22 @@ export function TopNav({
             );
           })}
           {showDesktopTools && (
-            <div
-              className="relative"
-              onMouseEnter={openTools}
-              onMouseLeave={scheduleClose}
-            >
+            <div className="relative" onMouseEnter={openTools} onMouseLeave={scheduleClose}>
               <button
                 onClick={() => (toolsOpen ? setToolsOpen(false) : openTools())}
                 aria-expanded={toolsOpen}
                 aria-haspopup="menu"
                 className={`px-[18px] py-2.5 rounded-full text-sm flex items-center gap-1.5 ${
-                  toolsActive
-                    ? "bg-skin-ink text-skin-cream font-semibold"
-                    : "text-skin-ink font-medium hover:bg-white/60"
+                  toolsActive ? "bg-skin-ink text-skin-cream font-semibold" : "text-skin-ink font-medium hover:bg-white/60"
                 }`}
               >
                 Verktyg
-                <svg
-                  width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"
-                  className={toolsOpen ? "rotate-180 transition" : "transition"}
-                >
+                <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" className={toolsOpen ? "rotate-180 transition" : "transition"}>
                   <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
               {toolsOpen && (
                 <>
-                  {/* Invisible bridge so pointer can traverse from button to menu */}
                   <div className="absolute top-full right-0 w-full h-3" aria-hidden="true" />
                   <div
                     role="menu"

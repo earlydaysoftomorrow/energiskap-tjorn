@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import {
   newId,
   type Block,
@@ -10,10 +11,14 @@ import {
   type FactBoxBlock,
   type ButtonBlock,
   type ColumnsBlock,
+  type DocumentsBlock,
+  type InstagramBlock,
+  type DocumentFile,
 } from "@/lib/cms/blocks";
 import { ColorPicker } from "./ColorPicker";
 import { ImageUpload } from "@/components/media/ImageUpload";
-import { transformedUrl } from "@/lib/media/storage";
+import { transformedUrl, STORAGE_BUCKET } from "@/lib/media/storage";
+import { createClient } from "@/lib/supabase/client";
 
 const KIND_LABEL: Record<Block["type"], string> = {
   heading: "Rubrik",
@@ -23,6 +28,8 @@ const KIND_LABEL: Record<Block["type"], string> = {
   factbox: "Faktaruta",
   button: "Knapp",
   columns: "Kolumner",
+  documents: "Dokument",
+  instagram: "Instagram",
 };
 
 interface Props {
@@ -47,18 +54,10 @@ export function BlockForm({ block, uploadPrefix, onChange, onSave, onCancel }: P
         <ParagraphForm block={block} onChange={onChange as (p: Partial<ParagraphBlock>) => void} />
       )}
       {block.type === "image" && (
-        <ImageForm
-          block={block}
-          uploadPrefix={uploadPrefix}
-          onChange={onChange as (p: Partial<ImageBlock>) => void}
-        />
+        <ImageForm block={block} uploadPrefix={uploadPrefix} onChange={onChange as (p: Partial<ImageBlock>) => void} />
       )}
       {block.type === "gallery" && (
-        <GalleryForm
-          block={block}
-          uploadPrefix={uploadPrefix}
-          onChange={onChange as (p: Partial<GalleryBlock>) => void}
-        />
+        <GalleryForm block={block} uploadPrefix={uploadPrefix} onChange={onChange as (p: Partial<GalleryBlock>) => void} />
       )}
       {block.type === "factbox" && (
         <FactBoxForm block={block} onChange={onChange as (p: Partial<FactBoxBlock>) => void} />
@@ -67,23 +66,20 @@ export function BlockForm({ block, uploadPrefix, onChange, onSave, onCancel }: P
         <ButtonForm block={block} onChange={onChange as (p: Partial<ButtonBlock>) => void} />
       )}
       {block.type === "columns" && (
-        <ColumnsLayoutForm
-          block={block}
-          onChange={onChange as (p: Partial<ColumnsBlock>) => void}
-        />
+        <ColumnsLayoutForm block={block} onChange={onChange as (p: Partial<ColumnsBlock>) => void} />
+      )}
+      {block.type === "documents" && (
+        <DocumentsForm block={block} uploadPrefix={uploadPrefix} onChange={onChange as (p: Partial<DocumentsBlock>) => void} />
+      )}
+      {block.type === "instagram" && (
+        <InstagramForm block={block} onChange={onChange as (p: Partial<InstagramBlock>) => void} />
       )}
 
       <div className="mt-4 flex items-center justify-end gap-2">
-        <button
-          onClick={onCancel}
-          className="px-4 py-2 text-skin-ink rounded-full font-semibold text-sm"
-        >
+        <button onClick={onCancel} className="px-4 py-2 text-skin-ink rounded-full font-semibold text-sm">
           Avbryt
         </button>
-        <button
-          onClick={onSave}
-          className="px-5 py-2 bg-skin-ink text-skin-cream rounded-full font-semibold text-sm"
-        >
+        <button onClick={onSave} className="px-5 py-2 bg-skin-ink text-skin-cream rounded-full font-semibold text-sm">
           Klar
         </button>
       </div>
@@ -91,13 +87,7 @@ export function BlockForm({ block, uploadPrefix, onChange, onSave, onCancel }: P
   );
 }
 
-function HeadingForm({
-  block,
-  onChange,
-}: {
-  block: HeadingBlock;
-  onChange: (patch: Partial<HeadingBlock>) => void;
-}) {
+function HeadingForm({ block, onChange }: { block: HeadingBlock; onChange: (p: Partial<HeadingBlock>) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <input
@@ -125,13 +115,7 @@ function HeadingForm({
   );
 }
 
-function ParagraphForm({
-  block,
-  onChange,
-}: {
-  block: ParagraphBlock;
-  onChange: (patch: Partial<ParagraphBlock>) => void;
-}) {
+function ParagraphForm({ block, onChange }: { block: ParagraphBlock; onChange: (p: Partial<ParagraphBlock>) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <textarea
@@ -145,15 +129,7 @@ function ParagraphForm({
   );
 }
 
-function ImageForm({
-  block,
-  uploadPrefix,
-  onChange,
-}: {
-  block: ImageBlock;
-  uploadPrefix: string;
-  onChange: (patch: Partial<ImageBlock>) => void;
-}) {
+function ImageForm({ block, uploadPrefix, onChange }: { block: ImageBlock; uploadPrefix: string; onChange: (p: Partial<ImageBlock>) => void }) {
   const preview = transformedUrl(block.path, { width: 600, resize: "contain" });
   return (
     <div className="flex flex-col gap-3">
@@ -165,38 +141,14 @@ function ImageForm({
           <div className="text-skin-muted text-sm">Ingen bild uppladdad</div>
         )}
       </div>
-      <ImageUpload
-        pathPrefix={`${uploadPrefix}/bild`}
-        label={block.path ? "Byt bild" : "Ladda upp bild"}
-        onUploaded={(path) => onChange({ path })}
-      />
-      <input
-        type="text"
-        value={block.alt}
-        onChange={(e) => onChange({ alt: e.target.value })}
-        placeholder="Alt-text"
-        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm"
-      />
-      <input
-        type="text"
-        value={block.caption ?? ""}
-        onChange={(e) => onChange({ caption: e.target.value || undefined })}
-        placeholder="Bildtext"
-        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm"
-      />
+      <ImageUpload pathPrefix={`${uploadPrefix}/bild`} label={block.path ? "Byt bild" : "Ladda upp bild"} onUploaded={(path) => onChange({ path })} />
+      <input type="text" value={block.alt} onChange={(e) => onChange({ alt: e.target.value })} placeholder="Alt-text" className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm" />
+      <input type="text" value={block.caption ?? ""} onChange={(e) => onChange({ caption: e.target.value || undefined })} placeholder="Bildtext" className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm" />
     </div>
   );
 }
 
-function GalleryForm({
-  block,
-  uploadPrefix,
-  onChange,
-}: {
-  block: GalleryBlock;
-  uploadPrefix: string;
-  onChange: (patch: Partial<GalleryBlock>) => void;
-}) {
+function GalleryForm({ block, uploadPrefix, onChange }: { block: GalleryBlock; uploadPrefix: string; onChange: (p: Partial<GalleryBlock>) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -208,21 +160,14 @@ function GalleryForm({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={preview} alt={img.alt ?? ""} className="w-full aspect-[16/10] object-cover" />
               )}
-              <button
-                type="button"
-                onClick={() => onChange({ images: block.images.filter((_, idx) => idx !== i) })}
-                aria-label="Ta bort"
-                className="absolute top-1 right-1 w-7 h-7 rounded-full bg-skin-ink/80 text-skin-cream text-xs"
-              >
+              <button type="button" onClick={() => onChange({ images: block.images.filter((_, idx) => idx !== i) })} aria-label="Ta bort" className="absolute top-1 right-1 w-7 h-7 rounded-full bg-skin-ink/80 text-skin-cream text-xs">
                 ×
               </button>
               <input
                 type="text"
                 value={img.caption ?? ""}
                 onChange={(e) => {
-                  const next = block.images.map((it, idx) =>
-                    idx === i ? { ...it, caption: e.target.value || undefined } : it,
-                  );
+                  const next = block.images.map((it, idx) => (idx === i ? { ...it, caption: e.target.value || undefined } : it));
                   onChange({ images: next });
                 }}
                 placeholder="Bildtext"
@@ -232,112 +177,37 @@ function GalleryForm({
           );
         })}
       </div>
-      <ImageUpload
-        pathPrefix={`${uploadPrefix}/galleri`}
-        label="Lägg till bild i galleri"
-        onUploaded={(path) => onChange({ images: [...block.images, { path }] })}
-      />
+      <ImageUpload pathPrefix={`${uploadPrefix}/galleri`} label="Lägg till bild i galleri" onUploaded={(path) => onChange({ images: [...block.images, { path }] })} />
     </div>
   );
 }
 
-function FactBoxForm({
-  block,
-  onChange,
-}: {
-  block: FactBoxBlock;
-  onChange: (patch: Partial<FactBoxBlock>) => void;
-}) {
+function FactBoxForm({ block, onChange }: { block: FactBoxBlock; onChange: (p: Partial<FactBoxBlock>) => void }) {
   return (
     <div className="flex flex-col gap-3">
-      <input
-        type="text"
-        value={block.title}
-        onChange={(e) => onChange({ title: e.target.value })}
-        placeholder="Faktarutans rubrik"
-        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white font-semibold text-sm"
-      />
+      <input type="text" value={block.title} onChange={(e) => onChange({ title: e.target.value })} placeholder="Faktarutans rubrik" className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white font-semibold text-sm" />
       <div className="flex flex-col gap-2">
         {block.facts.map((f, i) => (
           <div key={f.id} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
-            <input
-              type="text"
-              value={f.label}
-              onChange={(e) => {
-                const next = block.facts.map((it, idx) =>
-                  idx === i ? { ...it, label: e.target.value } : it,
-                );
-                onChange({ facts: next });
-              }}
-              placeholder="Rubrik"
-              className="px-3 py-2 rounded-xl border border-skin-border bg-white text-sm"
-            />
-            <input
-              type="text"
-              value={f.value}
-              onChange={(e) => {
-                const next = block.facts.map((it, idx) =>
-                  idx === i ? { ...it, value: e.target.value } : it,
-                );
-                onChange({ facts: next });
-              }}
-              placeholder="Fakta"
-              className="px-3 py-2 rounded-xl border border-skin-border bg-white text-sm"
-            />
-            <button
-              type="button"
-              onClick={() => onChange({ facts: block.facts.filter((_, idx) => idx !== i) })}
-              aria-label="Ta bort rad"
-              className="w-8 h-8 rounded-full bg-skin-border/70 hover:bg-skin-border text-skin-ink text-sm"
-            >
-              ×
-            </button>
+            <input type="text" value={f.label} onChange={(e) => { const next = block.facts.map((it, idx) => (idx === i ? { ...it, label: e.target.value } : it)); onChange({ facts: next }); }} placeholder="Rubrik" className="px-3 py-2 rounded-xl border border-skin-border bg-white text-sm" />
+            <input type="text" value={f.value} onChange={(e) => { const next = block.facts.map((it, idx) => (idx === i ? { ...it, value: e.target.value } : it)); onChange({ facts: next }); }} placeholder="Fakta" className="px-3 py-2 rounded-xl border border-skin-border bg-white text-sm" />
+            <button type="button" onClick={() => onChange({ facts: block.facts.filter((_, idx) => idx !== i) })} aria-label="Ta bort rad" className="w-8 h-8 rounded-full bg-skin-border/70 hover:bg-skin-border text-skin-ink text-sm">×</button>
           </div>
         ))}
       </div>
-      <button
-        type="button"
-        onClick={() =>
-          onChange({ facts: [...block.facts, { id: newId("f"), label: "", value: "" }] })
-        }
-        className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 border-[1.5px] border-dashed border-skin-ink rounded-full text-[12.5px] font-semibold text-skin-ink"
-      >
-        + Lägg till rad
-      </button>
+      <button type="button" onClick={() => onChange({ facts: [...block.facts, { id: newId("f"), label: "", value: "" }] })} className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 border-[1.5px] border-dashed border-skin-ink rounded-full text-[12.5px] font-semibold text-skin-ink">+ Lägg till rad</button>
     </div>
   );
 }
 
-function ButtonForm({
-  block,
-  onChange,
-}: {
-  block: ButtonBlock;
-  onChange: (patch: Partial<ButtonBlock>) => void;
-}) {
+function ButtonForm({ block, onChange }: { block: ButtonBlock; onChange: (p: Partial<ButtonBlock>) => void }) {
   return (
     <div className="flex flex-col gap-3">
-      <input
-        type="text"
-        value={block.text}
-        onChange={(e) => onChange({ text: e.target.value })}
-        placeholder="Knapp­text"
-        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm"
-      />
-      <input
-        type="text"
-        value={block.href}
-        onChange={(e) => onChange({ href: e.target.value })}
-        placeholder="URL eller /sökväg"
-        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm font-mono"
-      />
+      <input type="text" value={block.text} onChange={(e) => onChange({ text: e.target.value })} placeholder="Knapp­text" className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm" />
+      <input type="text" value={block.href} onChange={(e) => onChange({ href: e.target.value })} placeholder="URL eller /sökväg" className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm font-mono" />
       <label className="text-[11px] font-semibold text-skin-ink flex items-center gap-2">
         Stil
-        <select
-          value={block.variant}
-          onChange={(e) => onChange({ variant: e.target.value as "primary" | "secondary" })}
-          className="px-2 py-1 rounded border border-skin-border bg-white text-sm"
-        >
+        <select value={block.variant} onChange={(e) => onChange({ variant: e.target.value as "primary" | "secondary" })} className="px-2 py-1 rounded border border-skin-border bg-white text-sm">
           <option value="primary">Framhävd</option>
           <option value="secondary">Mjuk</option>
         </select>
@@ -346,13 +216,7 @@ function ButtonForm({
   );
 }
 
-function ColumnsLayoutForm({
-  block,
-  onChange,
-}: {
-  block: ColumnsBlock;
-  onChange: (patch: Partial<ColumnsBlock>) => void;
-}) {
+function ColumnsLayoutForm({ block, onChange }: { block: ColumnsBlock; onChange: (p: Partial<ColumnsBlock>) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <label className="text-[11px] font-semibold text-skin-ink flex items-center gap-2">
@@ -381,6 +245,184 @@ function ColumnsLayoutForm({
       </p>
     </div>
   );
+}
+
+function DocumentsForm({ block, uploadPrefix, onChange }: { block: DocumentsBlock; uploadPrefix: string; onChange: (p: Partial<DocumentsBlock>) => void }) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function uploadFile(file: File) {
+    setBusy(true);
+    setErr(null);
+    try {
+      const supabase = createClient();
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const key = `${uploadPrefix}/dokument/${Date.now()}-${safeName}`;
+      const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(key, file, {
+        contentType: file.type || "application/octet-stream",
+        upsert: false,
+      });
+      if (error) throw error;
+      const doc: DocumentFile = {
+        id: newId("doc"),
+        name: file.name,
+        path: key,
+        size: file.size,
+        mime: file.type || undefined,
+      };
+      onChange({ documents: [...block.documents, doc] });
+    } catch (e) {
+      console.error("[DocumentsForm] upload failed", e);
+      setErr(e instanceof Error ? e.message : "Uppladdning misslyckades.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <input
+        type="text"
+        value={block.title}
+        onChange={(e) => onChange({ title: e.target.value })}
+        placeholder="Rubrik för dokument­listan"
+        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white font-semibold text-sm"
+      />
+      <ul className="flex flex-col gap-2">
+        {block.documents.map((d) => (
+          <li key={d.id} className="flex items-center gap-3 p-2.5 bg-white border border-skin-border rounded-xl">
+            <DocIcon mime={d.mime} name={d.name} />
+            <input
+              type="text"
+              value={d.name}
+              onChange={(e) => {
+                onChange({
+                  documents: block.documents.map((it) => (it.id === d.id ? { ...it, name: e.target.value } : it)),
+                });
+              }}
+              className="flex-1 px-2 py-1 bg-transparent text-sm"
+            />
+            {d.size != null && <span className="text-[11px] text-skin-muted font-mono">{formatBytes(d.size)}</span>}
+            <button
+              type="button"
+              onClick={() => onChange({ documents: block.documents.filter((it) => it.id !== d.id) })}
+              aria-label="Ta bort"
+              className="w-7 h-7 rounded-full bg-skin-border/70 text-skin-ink text-sm"
+            >
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+      <input
+        ref={inputRef}
+        type="file"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void uploadFile(f);
+          e.target.value = "";
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        disabled={busy}
+        className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 border-[1.5px] border-dashed border-skin-ink rounded-full text-[12.5px] font-semibold text-skin-ink disabled:opacity-60"
+      >
+        {busy ? "Laddar upp …" : "+ Ladda upp dokument"}
+      </button>
+      {err && <div className="text-[12px] text-[#C76A3F]">{err}</div>}
+    </div>
+  );
+}
+
+function InstagramForm({ block, onChange }: { block: InstagramBlock; onChange: (p: Partial<InstagramBlock>) => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="block">
+        <span className="text-[11px] font-semibold text-skin-ink">Instagram-användarnamn (utan @)</span>
+        <input
+          type="text"
+          value={block.username}
+          onChange={(e) => onChange({ username: e.target.value.replace(/^@/, "").trim() })}
+          placeholder="energiskaptjorn"
+          className="mt-1 w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm font-mono"
+        />
+      </label>
+      <label className="flex items-center gap-2 text-[12px] font-semibold text-skin-ink">
+        <input
+          type="checkbox"
+          checked={block.showProfileCard}
+          onChange={(e) => onChange({ showProfileCard: e.target.checked })}
+        />
+        Visa profilkort med länk
+      </label>
+      <div>
+        <div className="text-[11px] font-semibold text-skin-ink mb-1">Inläggs-URL:er att visa (max 6)</div>
+        <ul className="flex flex-col gap-2">
+          {block.posts.map((p, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={p.url}
+                onChange={(e) => {
+                  const next = block.posts.map((it, idx) => (idx === i ? { url: e.target.value } : it));
+                  onChange({ posts: next });
+                }}
+                placeholder="https://www.instagram.com/p/..."
+                className="flex-1 px-3 py-2 rounded-xl border border-skin-border bg-white text-sm font-mono"
+              />
+              <button
+                type="button"
+                onClick={() => onChange({ posts: block.posts.filter((_, idx) => idx !== i) })}
+                className="w-7 h-7 rounded-full bg-skin-border/70 text-skin-ink text-sm"
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+        {block.posts.length < 6 && (
+          <button
+            type="button"
+            onClick={() => onChange({ posts: [...block.posts, { url: "" }] })}
+            className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 border-[1.5px] border-dashed border-skin-ink rounded-full text-[12px] font-semibold text-skin-ink"
+          >
+            + Inläggs­länk
+          </button>
+        )}
+        <p className="mt-2 text-[11.5px] text-skin-muted leading-[1.5]">
+          Vi använder Instagrams officiella embed som laddas från instagram.com. Inget API-konto behövs,
+          men besökaren måste ha instagram.com oblockerad.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function DocIcon({ mime, name }: { mime: string | undefined; name: string }) {
+  const ext = name.split(".").pop()?.toLowerCase();
+  const label =
+    mime?.startsWith("application/pdf") || ext === "pdf"
+      ? "PDF"
+      : mime?.includes("word") || ext === "docx" || ext === "doc"
+        ? "DOC"
+        : mime?.includes("sheet") || ext === "xlsx" || ext === "xls"
+          ? "XLS"
+          : ext?.toUpperCase().slice(0, 3) ?? "FIL";
+  return (
+    <span className="inline-flex items-center justify-center w-8 h-10 bg-skin-ink text-skin-cream rounded-[4px] text-[9px] font-bold tracking-wider flex-shrink-0">
+      {label}
+    </span>
+  );
+}
+
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} kB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
 export { KIND_LABEL };

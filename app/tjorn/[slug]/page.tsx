@@ -2,13 +2,16 @@ import { notFound } from "next/navigation";
 import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
 import { SiteNav } from "@/components/site/SiteNav";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { DetailHero } from "@/components/cms/DetailHero";
 import { BlockListEditor } from "@/components/cms/BlockListEditor";
 import { BlockRenderer } from "@/components/cms/BlockRenderer";
 import { AdminActions } from "@/components/admin/AdminActions";
 import { PageNavSettings } from "@/components/admin/PageNavSettings";
+import { PageLayoutSettings } from "@/components/admin/PageLayoutSettings";
 import { fetchPage } from "@/lib/cms/fetchPage";
 import { getUserWithRole, canEdit } from "@/lib/auth/getUserWithRole";
+import { WIDTH_CONTAINER_CLASS } from "@/lib/cms/blocks";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +28,7 @@ export default async function TjornSlug({ params }: { params: Promise<{ slug: st
   if (!editing && page.visibility !== "visible") notFound();
 
   return (
-    <>
+    <div style={page.backgroundColor ? { background: page.backgroundColor } : undefined}>
       {editing && user && <AdminBar displayName={user.displayName} />}
       <div className="relative z-30">
         <SiteNav variant="transparent" showDesktopTools signedIn={!!user} isAdmin={user?.role === "admin"} />
@@ -50,18 +53,26 @@ export default async function TjornSlug({ params }: { params: Promise<{ slug: st
           }
         />
       </div>
-      <main className="max-w-prose mx-auto px-6 md:px-10 pt-6 pb-28 md:pb-20">
+      <main className={`${WIDTH_CONTAINER_CLASS[page.contentWidth]} pt-6 pb-28 md:pb-20`}>
         {editing && (
           <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
             <PageNavSettings pageId={page.id} initialInNav={page.inNav} initialNavOrder={page.navOrder} />
-            <AdminActions
-              table="pages"
-              rowId={page.id}
-              currentVisibility={page.visibility}
-              duplicate={{ slug: page.slug, title: page.title }}
-              afterDeleteHref="/"
-              label={page.title}
-            />
+            <div className="flex items-center gap-2 flex-wrap">
+              <PageLayoutSettings
+                table="pages"
+                rowId={page.id}
+                initialWidth={page.contentWidth}
+                initialBg={page.backgroundColor}
+              />
+              <AdminActions
+                table="pages"
+                rowId={page.id}
+                currentVisibility={page.visibility}
+                duplicate={{ slug: page.slug, title: page.title }}
+                afterDeleteHref="/"
+                label={page.title}
+              />
+            </div>
           </div>
         )}
 
@@ -82,7 +93,8 @@ export default async function TjornSlug({ params }: { params: Promise<{ slug: st
           </article>
         )}
       </main>
+      <SiteFooter />
       <BottomTools />
-    </>
+    </div>
   );
 }

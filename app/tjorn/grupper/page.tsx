@@ -1,6 +1,7 @@
 import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
 import { SiteNav } from "@/components/site/SiteNav";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { GroupCard } from "@/components/groups/GroupCard";
 import { StartGroupFlow } from "@/components/groups/StartGroupFlow";
 import { createClient } from "@/lib/supabase/server";
@@ -101,6 +102,7 @@ export default async function GrupperPage() {
 
         <StartGroupFlow signedIn={!!user} />
       </main>
+      <SiteFooter />
       <BottomTools />
     </>
   );

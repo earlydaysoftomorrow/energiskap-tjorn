@@ -91,7 +91,8 @@ export function DetailHero({
 
         {canEdit && (
           <>
-            <div className="absolute top-4 right-4 z-20">
+            {/* Positionerad under toppnaven (som är ~88px hög) så knappen inte hamnar bakom den */}
+            <div className="absolute top-24 md:top-28 right-4 z-40">
               <ImageUpload pathPrefix={uploadPrefix} label="Byt hero-bild" compact onUploaded={saveCover} />
             </div>
             <HeroSettingsPanel

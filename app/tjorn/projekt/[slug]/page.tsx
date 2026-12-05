@@ -3,17 +3,21 @@ import Link from "next/link";
 import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
 import { SiteNav } from "@/components/site/SiteNav";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { createClient } from "@/lib/supabase/server";
 import { getUserWithRole, canEdit } from "@/lib/auth/getUserWithRole";
 import { DetailHero } from "@/components/cms/DetailHero";
 import { EditableSummary } from "@/components/projects/EditableSummary";
 import { BlockListEditor } from "@/components/cms/BlockListEditor";
 import { AdminActions } from "@/components/admin/AdminActions";
+import { PageLayoutSettings } from "@/components/admin/PageLayoutSettings";
 import {
   parseBlocks,
   parseHeroBox,
   parseHeroOverlay,
   parseVisibility,
+  parseContentWidth,
+  WIDTH_CONTAINER_CLASS,
 } from "@/lib/cms/blocks";
 import type { ProjectRow, ProjectStatus } from "@/lib/types/database";
 
@@ -33,7 +37,7 @@ export default async function ProjectDetail({ params }: { params: Promise<{ slug
     supabase
       .from("projects")
       .select(
-        "id, slug, title, summary, body_blocks, cover_image_path, status, start_date, end_date, visibility, hero_box, hero_overlay, hero_height, hero_title_on_image, hero_fade_bottom",
+        "id, slug, title, summary, body_blocks, cover_image_path, status, start_date, end_date, visibility, hero_box, hero_overlay, hero_height, hero_title_on_image, hero_fade_bottom, content_width, background_color",
       )
       .eq("slug", slug)
       .maybeSingle(),
@@ -45,12 +49,11 @@ export default async function ProjectDetail({ params }: { params: Promise<{ slug
   const p = project as ProjectRow;
   const editing = canEdit(user);
   const visibility = parseVisibility(p.visibility);
-
-  // Dolda/arkiverade syns bara för admin
   if (!editing && visibility !== "visible") notFound();
 
   const heroBox = parseHeroBox(p.hero_box);
   const heroOverlay = parseHeroOverlay(p.hero_overlay);
+  const width = parseContentWidth(p.content_width);
 
   const titleBlock = (
     <>
@@ -68,15 +71,10 @@ export default async function ProjectDetail({ params }: { params: Promise<{ slug
   );
 
   return (
-    <>
+    <div style={p.background_color ? { background: p.background_color } : undefined}>
       {editing && user && <AdminBar displayName={user.displayName} />}
       <div className="relative z-30">
-        <SiteNav
-          variant={p.hero_title_on_image ? "transparent" : "transparent"}
-          showDesktopTools
-          signedIn={!!user}
-          isAdmin={user?.role === "admin"}
-        />
+        <SiteNav variant="transparent" showDesktopTools signedIn={!!user} isAdmin={user?.role === "admin"} />
       </div>
       <div className="relative -mt-[88px] md:-mt-[100px]">
         <DetailHero
@@ -100,9 +98,10 @@ export default async function ProjectDetail({ params }: { params: Promise<{ slug
           }
         />
       </div>
-      <main className="max-w-3xl mx-auto px-5 md:px-10 pt-6 pb-28 md:pb-20">
+      <main className={`${WIDTH_CONTAINER_CLASS[width]} pt-6 pb-28 md:pb-20`}>
         {editing && (
-          <div className="mb-4 flex justify-end">
+          <div className="mb-4 flex justify-end items-center gap-2 flex-wrap">
+            <PageLayoutSettings table="projects" rowId={p.id} initialWidth={width} initialBg={p.background_color} />
             <AdminActions
               table="projects"
               rowId={p.id}
@@ -132,7 +131,8 @@ export default async function ProjectDetail({ params }: { params: Promise<{ slug
           uploadPrefix={`projekt/${p.slug}`}
         />
       </main>
+      <SiteFooter />
       <BottomTools />
-    </>
+    </div>
   );
 }

@@ -1,49 +1,50 @@
 # Energiskap Tjörn
 
-Publik sajt och PWA för föreningen Energiskap Tjörn. Next.js 16 App Router
-+ Supabase + Tailwind + @dnd-kit. Delar Supabase-instansen `kooperativen` med
+Publik sajt och PWA för föreningen Energiskap Tjörn. Next.js 16 App Router +
+Supabase + Tailwind + @dnd-kit. Delar Supabase-instansen `kooperativen` med
 andra kooperativ-sajter via PostgreSQL-scheman (`energiskap_tjorn`).
 
 ## Vad finns just nu
 
 **Innehåll**
-- `/` — hemsida med redigerbar hero, egna block, och konfigurerbara sektioner
-  (flöde, projekt, aktiviteter, grupper)
-- `/tjorn/[slug]` — valfri CMS-sida med egen hero, block, nav-styrning
-- `/tjorn/projekt` + `/[slug]` — masonry **eller** kompakt kvadratisk vy
-- `/tjorn/grupper` + `/[slug]` — lista + "Starta ny grupp"-flow
-- `/tjorn/aktiviteter` + `/[slug]` — kalender med period, detaljsidor
-- `/admin` + `/admin/ny-sida`
+- `/` — hemsida med redigerbar hero, egna block, konfigurerbara sektioner
+- `/tjorn/[slug]` — valfri CMS-sida
+- `/tjorn/projekt` + `/[slug]` — projektlista (bred/kompakt) + detaljsidor
+- `/tjorn/grupper` + `/[slug]` — lista med "Starta ny grupp"-flow + detaljsidor
+- `/tjorn/aktiviteter` + `/[slug]` — kalender (med period) + detaljsidor
+- `/admin` + `/admin/ny-sida` + `/admin/installningar`
 - `/login`
+- `/api/activities/[slug]/ics` — kalender­fil (Apple/Outlook)
 
-**Admin-funktioner**
-- **Toppmeny byggs automatiskt** från sidor med `in_nav = true` i databasen.
-  Varje sida har en toggle "Visas i toppmeny" + sorteringsnummer.
-- **Verktyg-dropdown på desktop** — hover öppnar, invisible bridge och 220 ms
-  stängningstimeout gör att muspekaren hinner in.
-- **Aktiv-markering** på nav baserat på rutt.
-- **Hero-inställningar per sida** (hem, projekt, grupper, aktiviteter, CMS-sidor):
-  - Hero-höjd (slider)
-  - Rubrik på bilden eller under
-  - Mjuk övergång i botten
-  - Overlay: färg, styrka, gradient
-  - Innehållsruta: 9-grid-placering, bredd, rundning, ram, opacitet, färger
-- **Textfärg** på alla rubriker och brödtext via flytande toolbar vid fokus
-- **Block-editor** med sju block­typer: rubrik, text, bild, bildgalleri,
-  faktaruta, knapp, **kolumner** (2 eller 3 kolumner)
-- **Drag-n-drop** för att omordna block på en sida (och sektioner på hemmet)
-- **Kolumn-block** — placera block till vänster, mitten, höger
-- **Visibility** på sidor, projekt, grupper, aktiviteter, inlägg:
-  - Synlig / Dold / Arkiverad
-  - Radera permanent
-  - Duplicera (kopia med `-kopia-<hash>`, visibility=hidden)
-- **Period på aktiviteter** — både start och slut (datetime-local)
-- **Startsidans sektioner** — admin konfigurerar:
-  - Vilka sektioner som visas
-  - Rubrik per sektion
-  - Antal poster per sektion
-  - Ordning (drag-n-drop)
-  - Lägg till / ta bort
+**Sajtinställningar (`/admin/installningar`)**
+- Sajtens namn (för meta + footer)
+- Rubrik i toppmenyn (visas bredvid loggan)
+- Egen logga (PNG/SVG, ersätter default-SVG)
+- Standardbakgrund för sajten
+
+**Sidfot på alla sidor**
+- Inline-redigerbar via vanlig block-editor (text, bild, dokument, instagram …)
+- Sparas i `site_settings.footer_blocks`
+
+**Per-sida layout (`PageLayoutSettings` admin-pill)**
+- Innehållsbredd: **Smal / Bred / Full**
+- Bakgrundsfärg (eller sajtens standard)
+
+**Nya block-typer**
+- **Dokument** — admin laddar upp PDF/DOC/XLSX, varje dokument listas med
+  typetikett + öppna-knapp
+- **Instagram** — profilkort + upp till 6 embeddade inlägg via officiell
+  `/embed`-iframe
+
+**Aktiviteter**
+- Både start- och sluttid (period)
+- **Utvalda bilder** — bildstrip under rubriken, separat från hero
+- "Lägg till i kalender"-knapp: Google Calendar + .ics för Apple/Outlook
+
+**Hero-inställningar**
+- Byt bild-knappen flyttad under toppnaven (z-40, top-24/28)
+- Hero-höjd, rubrikplacering (på/under bild), mjuk botten
+- Overlay (färg, styrka, gradient), innehållsruta (position/färg/opacitet)
 
 ## Migreringar
 
@@ -55,32 +56,39 @@ Kör i ordning i Supabase SQL Editor:
 4. `0004_storage.sql`
 5. `0005_hero_styling_and_rich_blocks.sql`
 6. `0006_navigation_status_columns_home.sql`
+7. `0007_site_settings_layout_blocks.sql`
 
-Efter 0002: **Settings › Data API › Exposed schemas** → `common, energiskap_tjorn`.
-
-## Första admin
+## Admin
 
 ```sql
 update energiskap_tjorn.profiles set role = 'admin' where id = '<din uuid>';
 ```
 
+## Dokumentuppladdning
+
+Dokument lagras i samma bucket `energiskap-tjorn` under prefix `<sida>/dokument/`.
+Publik läs, admin skriv — RLS är satt i migration 0004.
+
+## Instagram-blocket
+
+Vi använder Instagrams officiella embed-iframe (`<url>/embed`). Inget API-konto
+behövs. Begränsningar:
+- Besökaren måste kunna nå instagram.com (uBlock Origin m.fl. kan blockera)
+- Posten måste vara offentlig
+- En embed per inlägg; inget "live-flöde" från en profil
+
 ## Lokal utveckling
 
 ```sh
 cp .env.example .env.local
-# Fyll i NEXT_PUBLIC_SUPABASE_URL och NEXT_PUBLIC_SUPABASE_ANON_KEY
+# Fyll i NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY
 npm install
 npm run dev
 ```
 
-## Beroenden tillagda i Steg 4
+## Kommer i Steg 6
 
-- `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` — drag-n-drop
-
-## Kommer i Steg 5
-
-- ActivityPub (följ, utgående posts, inbox, WebFinger)
+- Verktyget **Tjörns energikarta** (Fas 1): MapLibre + Lantmäteri-tiles +
+  Vindbrukskollen-import + sifferruta med Tjörns elstatistik
 - Användarhantering-UI för admin (rolländringar utan SQL)
-- Verktygen: Beredskapsanalys, Energikarta, Butik
-- Realtid-uppdatering av flödet
-- Push notifications
+- ActivityPub (följ, utgående posts, inbox, WebFinger)

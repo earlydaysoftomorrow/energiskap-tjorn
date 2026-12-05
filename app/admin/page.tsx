@@ -27,9 +27,21 @@ export default async function AdminDashboard() {
       <AdminBar displayName={user.displayName} />
       <SiteNav variant="solid" showDesktopTools signedIn isAdmin={user.role === "admin"} />
       <main className="max-w-5xl mx-auto px-5 md:px-14 py-10 md:py-14 pb-28 md:pb-14">
-        <h1 className="font-serif text-4xl md:text-5xl font-semibold text-skin-ink -tracking-[0.5px] mb-8">
-          Admin
-        </h1>
+        <div className="flex items-end justify-between mb-8 flex-wrap gap-3">
+          <h1 className="font-serif text-4xl md:text-5xl font-semibold text-skin-ink -tracking-[0.5px]">
+            Admin
+          </h1>
+          <Link
+            href="/admin/installningar"
+            className="inline-flex items-center gap-2 px-4 py-2.5 border-[1.5px] border-skin-ink text-skin-ink rounded-full text-[13px] font-semibold no-underline"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8" fill="none" />
+              <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+            Sajtinställningar
+          </Link>
+        </div>
 
         <div className="grid gap-5 md:grid-cols-2">
           <section className="bg-skin-surface border border-skin-border rounded-[18px] p-5">

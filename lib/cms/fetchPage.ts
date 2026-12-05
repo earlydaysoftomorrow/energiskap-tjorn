@@ -5,11 +5,13 @@ import {
   parseHeroOverlay,
   parseHomeSections,
   parseVisibility,
+  parseContentWidth,
   type Block,
   type HeroBox,
   type HeroOverlay,
   type HomeSection,
   type Visibility,
+  type ContentWidth,
 } from "@/lib/cms/blocks";
 
 export interface Page {
@@ -27,6 +29,8 @@ export interface Page {
   navOrder: number | null;
   visibility: Visibility;
   homeSections: HomeSection[] | null;
+  contentWidth: ContentWidth;
+  backgroundColor: string | null;
 }
 
 export async function fetchPage(slug: string): Promise<Page | null> {
@@ -34,7 +38,7 @@ export async function fetchPage(slug: string): Promise<Page | null> {
   const { data, error } = await supabase
     .from("pages")
     .select(
-      "id, slug, title, blocks, hero_image_path, hero_box, hero_overlay, hero_height, hero_title_on_image, hero_fade_bottom, in_nav, nav_order, visibility, home_sections",
+      "id, slug, title, blocks, hero_image_path, hero_box, hero_overlay, hero_height, hero_title_on_image, hero_fade_bottom, in_nav, nav_order, visibility, home_sections, content_width, background_color",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -56,6 +60,8 @@ export async function fetchPage(slug: string): Promise<Page | null> {
     navOrder: data.nav_order ?? null,
     visibility: parseVisibility(data.visibility),
     homeSections: data.home_sections ? parseHomeSections(data.home_sections) : null,
+    contentWidth: parseContentWidth(data.content_width),
+    backgroundColor: data.background_color ?? null,
   };
 }
 
@@ -68,7 +74,6 @@ export async function listPages(): Promise<{ id: string; slug: string; title: st
   return (data ?? []).map((p) => ({ ...p, visibility: parseVisibility(p.visibility) }));
 }
 
-/** Pages that should appear in the top navigation, sorted by nav_order then title. */
 export async function fetchNavPages(): Promise<{ slug: string; title: string; nav_order: number | null }[]> {
   const supabase = await createClient();
   const { data } = await supabase

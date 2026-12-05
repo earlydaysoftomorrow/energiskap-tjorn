@@ -1,24 +1,36 @@
 import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
 import { SiteNav } from "@/components/site/SiteNav";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { Hero } from "@/components/home/Hero";
 import { HomeSections } from "@/components/home/HomeSections";
 import { HomeSectionsEditor } from "@/components/home/HomeSectionsEditor";
 import { BlockListEditor } from "@/components/cms/BlockListEditor";
 import { BlockRenderer } from "@/components/cms/BlockRenderer";
+import { PageLayoutSettings } from "@/components/admin/PageLayoutSettings";
 import { fetchPage } from "@/lib/cms/fetchPage";
+import { fetchSiteSettings } from "@/lib/cms/fetchSiteSettings";
 import { getUserWithRole, canEdit } from "@/lib/auth/getUserWithRole";
-import { DEFAULT_HERO_BOX, DEFAULT_HERO_OVERLAY, defaultHomeSections } from "@/lib/cms/blocks";
+import {
+  DEFAULT_HERO_BOX,
+  DEFAULT_HERO_OVERLAY,
+  defaultHomeSections,
+} from "@/lib/cms/blocks";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [page, user] = await Promise.all([fetchPage("hem"), getUserWithRole()]);
+  const [page, user, settings] = await Promise.all([
+    fetchPage("hem"),
+    getUserWithRole(),
+    fetchSiteSettings(),
+  ]);
   const editing = canEdit(user);
   const sections = page?.homeSections ?? defaultHomeSections();
+  const bg = page?.backgroundColor ?? settings.backgroundColor;
 
   return (
-    <>
+    <div style={bg ? { background: bg } : undefined}>
       {editing && user && <AdminBar displayName={user.displayName} />}
       <main>
         <div className="relative">
@@ -41,7 +53,17 @@ export default async function HomePage() {
           />
         </div>
 
-        {/* Custom block-based content (optional, admin-added) */}
+        {editing && page && (
+          <div className="max-w-6xl mx-auto px-5 md:px-14 pt-8 flex justify-end">
+            <PageLayoutSettings
+              table="pages"
+              rowId={page.id}
+              initialWidth={page.contentWidth}
+              initialBg={page.backgroundColor}
+            />
+          </div>
+        )}
+
         {page && editing ? (
           <div className="max-w-prose mx-auto px-6 md:px-10 py-8">
             <BlockListEditor
@@ -67,11 +89,10 @@ export default async function HomePage() {
 
         <HomeSections sections={sections} />
 
-        {editing && page && (
-          <HomeSectionsEditor pageId={page.id} initial={sections} />
-        )}
+        {editing && page && <HomeSectionsEditor pageId={page.id} initial={sections} />}
       </main>
+      <SiteFooter />
       <BottomTools />
-    </>
+    </div>
   );
 }

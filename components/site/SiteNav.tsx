@@ -1,4 +1,5 @@
 import { fetchNavPages } from "@/lib/cms/fetchPage";
+import { fetchSiteSettings } from "@/lib/cms/fetchSiteSettings";
 import { TopNav } from "./TopNav";
 
 interface Props {
@@ -8,15 +9,18 @@ interface Props {
   isAdmin?: boolean;
 }
 
-/**
- * Server wrapper som hämtar aktuella navigationssidor från databasen och
- * skickar dem vidare till TopNav (client).
- */
 export async function SiteNav(props: Props) {
-  const navPages = await fetchNavPages();
+  const [navPages, settings] = await Promise.all([fetchNavPages(), fetchSiteSettings()]);
   const navLinks = navPages.map((p) => ({
     href: `/tjorn/${p.slug}`,
     label: p.title,
   }));
-  return <TopNav {...props} navLinks={navLinks} />;
+  return (
+    <TopNav
+      {...props}
+      navLinks={navLinks}
+      navTitle={settings.navTitle}
+      logoImagePath={settings.logoImagePath}
+    />
+  );
 }

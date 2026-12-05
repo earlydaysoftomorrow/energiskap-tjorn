@@ -1,6 +1,7 @@
 import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
 import { SiteNav } from "@/components/site/SiteNav";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { ProjectsListing } from "@/components/projects/ProjectsListing";
 import { ProjectAdminActions } from "@/components/projects/ProjectAdminActions";
 import { createClient } from "@/lib/supabase/server";
@@ -89,6 +90,7 @@ export default async function ProjektPage() {
           <ProjectsListing rows={rows} />
         )}
       </main>
+      <SiteFooter />
       <BottomTools />
     </>
   );

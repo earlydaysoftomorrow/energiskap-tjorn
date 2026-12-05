@@ -35,7 +35,7 @@ export function HeroBackground({ pageId, heroImagePath, canEdit }: Props) {
         <HeroIllustration />
       )}
       {canEdit && (
-        <div className="absolute top-4 right-20 z-20">
+        <div className="absolute top-24 md:top-28 right-36 md:right-40 z-40">
           <ImageUpload
             pathPrefix={`hero/${pageId}`}
             label="Byt bakgrund"

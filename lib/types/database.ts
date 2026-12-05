@@ -1,5 +1,5 @@
 // Auto-generated types land here via `npm run types:generate`.
-// Minimal hand-written shape for the schema we author in 0002–0006.
+// Minimal hand-written shape for the schema we author in 0002–0007.
 
 export type Role = "member" | "editor" | "admin";
 
@@ -11,6 +11,7 @@ export type GroupKind = "energigemenskap" | "arbetsgrupp" | "natverk" | "annat";
 export type GroupStatus = "proposed" | "active" | "archived";
 
 export type Visibility = "visible" | "hidden" | "archived";
+export type ContentWidth = "narrow" | "wide" | "full";
 
 export interface ProfileRow {
   id: string;
@@ -36,6 +37,8 @@ export interface PageRow {
   nav_order: number | null;
   visibility: Visibility;
   home_sections: unknown;
+  content_width: ContentWidth;
+  background_color: string | null;
   updated_by: string | null;
   updated_at: string;
   created_at: string;
@@ -72,6 +75,8 @@ export interface ProjectRow {
   hero_height: number;
   hero_title_on_image: boolean;
   hero_fade_bottom: boolean;
+  content_width: ContentWidth;
+  background_color: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -93,6 +98,8 @@ export interface GroupRow {
   hero_height: number;
   hero_title_on_image: boolean;
   hero_fade_bottom: boolean;
+  content_width: ContentWidth;
+  background_color: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -106,6 +113,7 @@ export interface ActivityRow {
   lead: string;
   body_blocks: unknown;
   cover_image_path: string | null;
+  images: unknown;
   starts_at: string;
   ends_at: string | null;
   location: string | null;
@@ -117,8 +125,20 @@ export interface ActivityRow {
   hero_height: number;
   hero_title_on_image: boolean;
   hero_fade_bottom: boolean;
+  content_width: ContentWidth;
+  background_color: string | null;
   created_by: string | null;
   created_at: string;
+  updated_at: string;
+}
+
+export interface SiteSettingsRow {
+  id: string;
+  site_name: string;
+  nav_title: string;
+  logo_image_path: string | null;
+  background_color: string | null;
+  footer_blocks: unknown;
   updated_at: string;
 }
 
@@ -154,6 +174,11 @@ export interface Database {
         Row: ActivityRow;
         Insert: Partial<ActivityRow> & { title: string; starts_at: string };
         Update: Partial<ActivityRow>;
+      };
+      site_settings: {
+        Row: SiteSettingsRow;
+        Insert: Partial<SiteSettingsRow> & { id: string };
+        Update: Partial<SiteSettingsRow>;
       };
     };
   };

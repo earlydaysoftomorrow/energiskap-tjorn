@@ -54,7 +54,30 @@ export interface ColumnsBlock {
   id: string;
   type: "columns";
   layout: "2-col" | "3-col";
-  columns: Block[][]; // length 2 or 3
+  columns: Block[][];
+}
+
+export interface DocumentFile {
+  id: string;
+  name: string;      // visningsnamn (filnamnet som default)
+  path: string;      // Supabase storage path
+  size?: number;     // bytes
+  mime?: string;
+}
+
+export interface DocumentsBlock {
+  id: string;
+  type: "documents";
+  title: string;
+  documents: DocumentFile[];
+}
+
+export interface InstagramBlock {
+  id: string;
+  type: "instagram";
+  username: string;            // t.ex. "energiskaptjorn"
+  posts: { url: string }[];    // 0–6 inläggs-URL:er som embeddas
+  showProfileCard: boolean;    // visa profil-länk + följ-knapp
 }
 
 export type Block =
@@ -64,7 +87,9 @@ export type Block =
   | GalleryBlock
   | FactBoxBlock
   | ButtonBlock
-  | ColumnsBlock;
+  | ColumnsBlock
+  | DocumentsBlock
+  | InstagramBlock;
 
 export type BlockKind = Block["type"];
 
@@ -79,7 +104,9 @@ export function isBlock(x: unknown): x is Block {
       b.type === "gallery" ||
       b.type === "factbox" ||
       b.type === "button" ||
-      b.type === "columns")
+      b.type === "columns" ||
+      b.type === "documents" ||
+      b.type === "instagram")
   );
 }
 
@@ -89,7 +116,6 @@ export function parseBlocks(raw: unknown): Block[] {
   for (const item of raw) {
     if (!isBlock(item)) continue;
     if (item.type === "columns") {
-      // Recursively parse inner columns
       const cols = Array.isArray((item as ColumnsBlock).columns)
         ? (item as ColumnsBlock).columns.map((col) => parseBlocks(col))
         : [[], []];
@@ -131,6 +157,10 @@ export function emptyBlock(kind: BlockKind): Block {
       return { id, type: "button", text: "Knapp", href: "#", variant: "primary" };
     case "columns":
       return { id, type: "columns", layout: "2-col", columns: [[], []] };
+    case "documents":
+      return { id, type: "documents", title: "Dokument", documents: [] };
+    case "instagram":
+      return { id, type: "instagram", username: "", posts: [], showProfileCard: true };
   }
 }
 
@@ -187,7 +217,7 @@ export function parseHeroOverlay(raw: unknown): HeroOverlay {
   return { ...DEFAULT_HERO_OVERLAY, ...(raw as Partial<HeroOverlay>) };
 }
 
-// ─── Home sections (startsidans komponenter) ─────────────────────────────────
+// ─── Home sections ───────────────────────────────────────────────────────────
 
 export type HomeSectionType = "feed" | "projects" | "activities" | "groups";
 
@@ -206,13 +236,7 @@ export function parseHomeSections(raw: unknown): HomeSection[] {
     if (!item || typeof item !== "object") continue;
     const s = item as Partial<HomeSection>;
     if (!s.id || !s.type) continue;
-    if (
-      s.type !== "feed" &&
-      s.type !== "projects" &&
-      s.type !== "activities" &&
-      s.type !== "groups"
-    )
-      continue;
+    if (s.type !== "feed" && s.type !== "projects" && s.type !== "activities" && s.type !== "groups") continue;
     result.push({
       id: s.id,
       type: s.type,
@@ -241,3 +265,61 @@ export function parseVisibility(raw: unknown): Visibility {
   if (raw === "hidden" || raw === "archived") return raw;
   return "visible";
 }
+
+// ─── Content width ───────────────────────────────────────────────────────────
+
+export type ContentWidth = "narrow" | "wide" | "full";
+
+export function parseContentWidth(raw: unknown): ContentWidth {
+  if (raw === "wide" || raw === "full") return raw;
+  return "narrow";
+}
+
+export const WIDTH_CONTAINER_CLASS: Record<ContentWidth, string> = {
+  narrow: "max-w-3xl mx-auto px-5 md:px-10",
+  wide: "max-w-6xl mx-auto px-5 md:px-14",
+  full: "w-full px-5 md:px-14",
+};
+
+// ─── Activity extra images ───────────────────────────────────────────────────
+
+export interface ActivityImage {
+  path: string;
+  alt?: string;
+  caption?: string;
+}
+
+export function parseActivityImages(raw: unknown): ActivityImage[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ActivityImage[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const i = item as { path?: unknown };
+    if (typeof i.path === "string" && i.path) {
+      out.push({
+        path: i.path,
+        alt: typeof (item as { alt?: unknown }).alt === "string" ? (item as { alt: string }).alt : undefined,
+        caption: typeof (item as { caption?: unknown }).caption === "string" ? (item as { caption: string }).caption : undefined,
+      });
+    }
+  }
+  return out;
+}
+
+// ─── Site settings ───────────────────────────────────────────────────────────
+
+export interface SiteSettings {
+  siteName: string;
+  navTitle: string;
+  logoImagePath: string | null;
+  backgroundColor: string | null;
+  footerBlocks: Block[];
+}
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  siteName: "Energiskap Tjörn",
+  navTitle: "Energiskap Tjörn",
+  logoImagePath: null,
+  backgroundColor: null,
+  footerBlocks: [],
+};

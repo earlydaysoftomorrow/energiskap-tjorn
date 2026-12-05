@@ -60,7 +60,7 @@ export function HeroSettingsPanel({
     return (
       <button
         onClick={() => setOpen(true)}
-        className="absolute top-4 right-32 z-30 w-9 h-9 bg-skin-ink text-skin-cream rounded-full flex items-center justify-center shadow-lg"
+        className="absolute top-24 md:top-28 right-20 md:right-24 z-40 w-9 h-9 bg-skin-ink text-skin-cream rounded-full flex items-center justify-center shadow-lg"
         aria-label="Hero-inställningar"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
@@ -78,7 +78,7 @@ export function HeroSettingsPanel({
   }
 
   return (
-    <div className="absolute top-4 right-4 z-40 w-80 max-h-[85vh] overflow-y-auto bg-skin-cream border-2 border-skin-ink rounded-[18px] p-5 shadow-2xl">
+    <div className="absolute top-24 md:top-28 right-4 z-50 w-80 max-h-[70vh] overflow-y-auto bg-skin-cream border-2 border-skin-ink rounded-[18px] p-5 shadow-2xl">
       <div className="flex items-center justify-between mb-3">
         <div className="font-serif text-lg font-semibold text-skin-ink">Hero-inställningar</div>
         <button

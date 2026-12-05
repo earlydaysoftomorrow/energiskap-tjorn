@@ -3,13 +3,25 @@ import Link from "next/link";
 import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
 import { SiteNav } from "@/components/site/SiteNav";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { createClient } from "@/lib/supabase/server";
 import { getUserWithRole, canEdit } from "@/lib/auth/getUserWithRole";
 import { DetailHero } from "@/components/cms/DetailHero";
 import { EditableActivityLead } from "@/components/activities/EditableActivityLead";
 import { BlockListEditor } from "@/components/cms/BlockListEditor";
 import { AdminActions } from "@/components/admin/AdminActions";
-import { parseBlocks, parseHeroBox, parseHeroOverlay, parseVisibility } from "@/lib/cms/blocks";
+import { PageLayoutSettings } from "@/components/admin/PageLayoutSettings";
+import { AddToCalendarButton } from "@/components/activities/AddToCalendarButton";
+import { ActivityImages } from "@/components/activities/ActivityImages";
+import {
+  parseBlocks,
+  parseHeroBox,
+  parseHeroOverlay,
+  parseVisibility,
+  parseContentWidth,
+  parseActivityImages,
+  WIDTH_CONTAINER_CLASS,
+} from "@/lib/cms/blocks";
 import type { ActivityRow } from "@/lib/types/database";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +54,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ slu
     supabase
       .from("activities")
       .select(
-        "id, slug, title, description, lead, body_blocks, cover_image_path, starts_at, ends_at, location, created_by, visibility, hero_box, hero_overlay, hero_height, hero_title_on_image, hero_fade_bottom",
+        "id, slug, title, description, lead, body_blocks, cover_image_path, images, starts_at, ends_at, location, created_by, visibility, hero_box, hero_overlay, hero_height, hero_title_on_image, hero_fade_bottom, content_width, background_color",
       )
       .eq("slug", slug)
       .maybeSingle(),
@@ -55,12 +67,12 @@ export default async function ActivityDetail({ params }: { params: Promise<{ slu
   const isOwner = !!(user && a.created_by === user.id);
   const editing = canEdit(user) || isOwner;
   const visibility = parseVisibility(a.visibility);
-
   if (!editing && visibility !== "visible") notFound();
 
   const heroBox = parseHeroBox(a.hero_box);
   const heroOverlay = parseHeroOverlay(a.hero_overlay);
-
+  const width = parseContentWidth(a.content_width);
+  const images = parseActivityImages(a.images);
   const periodLabel = formatPeriod(a.starts_at, a.ends_at);
 
   const titleBlock = (
@@ -86,7 +98,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ slu
   );
 
   return (
-    <>
+    <div style={a.background_color ? { background: a.background_color } : undefined}>
       {editing && user && <AdminBar displayName={user.displayName} />}
       <div className="relative z-30">
         <SiteNav variant="transparent" showDesktopTools signedIn={!!user} isAdmin={user?.role === "admin"} />
@@ -113,19 +125,36 @@ export default async function ActivityDetail({ params }: { params: Promise<{ slu
           }
         />
       </div>
-      <main className="max-w-3xl mx-auto px-5 md:px-10 pt-6 pb-28 md:pb-20">
-        {editing && (
-          <div className="mb-4 flex justify-end">
-            <AdminActions
-              table="activities"
-              rowId={a.id}
-              currentVisibility={visibility}
-              duplicate={{ slug: a.slug, title: a.title }}
-              afterDeleteHref="/tjorn/aktiviteter"
-              label={a.title}
-            />
-          </div>
-        )}
+      <main className={`${WIDTH_CONTAINER_CLASS[width]} pt-6 pb-28 md:pb-20`}>
+        <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
+          <AddToCalendarButton
+            slug={a.slug}
+            title={a.title}
+            startsAt={a.starts_at}
+            endsAt={a.ends_at}
+            location={a.location}
+            description={a.description}
+            lead={a.lead}
+          />
+          {editing && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <PageLayoutSettings
+                table="activities"
+                rowId={a.id}
+                initialWidth={width}
+                initialBg={a.background_color}
+              />
+              <AdminActions
+                table="activities"
+                rowId={a.id}
+                currentVisibility={visibility}
+                duplicate={{ slug: a.slug, title: a.title }}
+                afterDeleteHref="/tjorn/aktiviteter"
+                label={a.title}
+              />
+            </div>
+          )}
+        </div>
 
         <EditableActivityLead
           activityId={a.id}
@@ -144,6 +173,8 @@ export default async function ActivityDetail({ params }: { params: Promise<{ slu
           className="mt-3 text-[16px] leading-[1.6] text-skin-ink"
         />
 
+        <ActivityImages activityId={a.id} slug={a.slug ?? a.id} initial={images} canEdit={editing} />
+
         <BlockListEditor
           rowId={a.id}
           table="activities"
@@ -153,7 +184,8 @@ export default async function ActivityDetail({ params }: { params: Promise<{ slu
           uploadPrefix={`aktiviteter/${a.slug ?? a.id}`}
         />
       </main>
+      <SiteFooter />
       <BottomTools />
-    </>
+    </div>
   );
 }

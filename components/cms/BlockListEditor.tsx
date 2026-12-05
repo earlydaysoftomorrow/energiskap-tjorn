@@ -28,8 +28,8 @@ import {
 import { BlockRenderer } from "./BlockRenderer";
 import { BlockForm, KIND_LABEL } from "./BlockForms";
 
-type Table = "pages" | "projects" | "groups" | "activities";
-type Column = "blocks" | "body_blocks";
+type Table = "pages" | "projects" | "groups" | "activities" | "site_settings";
+type Column = "blocks" | "body_blocks" | "footer_blocks";
 
 interface Props {
   rowId: string;
@@ -47,6 +47,8 @@ const KINDS: BlockKind[] = [
   "gallery",
   "factbox",
   "button",
+  "documents",
+  "instagram",
   "columns",
 ];
 
@@ -439,6 +441,8 @@ function ColumnAddButton({ onAdd }: { onAdd: (k: BlockKind) => void }) {
     "gallery",
     "factbox",
     "button",
+    "documents",
+    "instagram",
   ];
   if (!open) {
     return (
