@@ -1,13 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import {
-  Fraunces,
-  Playfair_Display,
-  DM_Serif_Display,
-  Space_Grotesk,
-  Inter,
-  Manrope,
-  Lora,
-  Source_Sans_3,
+  Fraunces, Playfair_Display, DM_Serif_Display, Space_Grotesk,
+  Inter, Manrope, Lora, Source_Sans_3,
 } from "next/font/google";
 import "./globals.css";
 import { fetchSiteSettings } from "@/lib/cms/fetchSiteSettings";
@@ -45,9 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  themeColor: "#142028",
+  width: "device-width", initialScale: 1, themeColor: "#142028",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -62,7 +54,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     "--skin-btn-radius": `${BUTTON_RADIUS_PX[btn.shape]}px`,
     "--skin-btn-border-width": `${btn.border_width}px`,
     "--skin-btn-border-color": btn.border_color,
+    "--site-body-text-color": settings.bodyTextColor ?? "inherit",
+    "--site-footer-text-color": settings.footerTextColor ?? "inherit",
+    "--site-body-size": `${settings.bodyTextSize}px`,
+    "--site-heading-scale": `${settings.headingSizeScale}`,
     background: settings.backgroundColor ?? undefined,
+    fontSize: `${settings.bodyTextSize}px`,
+    color: settings.bodyTextColor ?? undefined,
   } as React.CSSProperties;
 
   const htmlClasses = [
@@ -74,14 +72,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="sv" className={htmlClasses}>
       <body className="font-sans antialiased" style={bodyStyle}>
         <div
-          id="initial-splash"
-          aria-hidden="true"
+          id="initial-splash" aria-hidden="true"
           style={{
-            position: "fixed", inset: 0,
-            display: "flex", alignItems: "center", justifyContent: "center",
+            position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
             background: settings.backgroundColor ?? "#f5eee0",
-            zIndex: 1000, pointerEvents: "none", opacity: 0,
-            transition: "opacity 200ms",
+            zIndex: 1000, pointerEvents: "none", opacity: 0, transition: "opacity 200ms",
           }}
         />
         {children}

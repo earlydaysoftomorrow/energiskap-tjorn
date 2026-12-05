@@ -3,25 +3,58 @@
 
 export type HeadingLevel = 1 | 2 | 3;
 
+export type BlockWidth = "full" | "3/4" | "2/3" | "1/2" | "1/3" | "1/4";
+
+export const BLOCK_WIDTH_SPAN: Record<BlockWidth, number> = {
+  full: 12,
+  "3/4": 9,
+  "2/3": 8,
+  "1/2": 6,
+  "1/3": 4,
+  "1/4": 3,
+};
+
+export const BLOCK_WIDTH_CLASS: Record<BlockWidth, string> = {
+  full: "col-span-12",
+  "3/4": "col-span-12 md:col-span-9",
+  "2/3": "col-span-12 md:col-span-8",
+  "1/2": "col-span-12 md:col-span-6",
+  "1/3": "col-span-12 md:col-span-4",
+  "1/4": "col-span-6 md:col-span-3",
+};
+
+export const BLOCK_WIDTH_LABEL: Record<BlockWidth, string> = {
+  full: "Full",
+  "3/4": "3/4",
+  "2/3": "2/3",
+  "1/2": "1/2",
+  "1/3": "1/3",
+  "1/4": "1/4",
+};
+
 export interface TextStyle {
   color?: string;
   align?: "left" | "center" | "right";
 }
 
-export interface HeadingBlock extends TextStyle {
+export interface WidthStyle {
+  width?: BlockWidth;
+}
+
+export interface HeadingBlock extends TextStyle, WidthStyle {
   id: string;
   type: "heading";
   level: HeadingLevel;
   text: string;
 }
 
-export interface ParagraphBlock extends TextStyle {
+export interface ParagraphBlock extends TextStyle, WidthStyle {
   id: string;
   type: "paragraph";
   text: string;
 }
 
-export interface ImageBlock {
+export interface ImageBlock extends WidthStyle {
   id: string;
   type: "image";
   path: string;
@@ -29,20 +62,20 @@ export interface ImageBlock {
   caption?: string;
 }
 
-export interface GalleryBlock {
+export interface GalleryBlock extends WidthStyle {
   id: string;
   type: "gallery";
   images: { path: string; alt?: string; caption?: string }[];
 }
 
-export interface FactBoxBlock {
+export interface FactBoxBlock extends WidthStyle {
   id: string;
   type: "factbox";
   title: string;
   facts: { id: string; label: string; value: string }[];
 }
 
-export interface ButtonBlock {
+export interface ButtonBlock extends WidthStyle {
   id: string;
   type: "button";
   text: string;
@@ -50,7 +83,7 @@ export interface ButtonBlock {
   variant: "primary" | "secondary";
 }
 
-export interface ColumnsBlock {
+export interface ColumnsBlock extends WidthStyle {
   id: string;
   type: "columns";
   layout: "2-col" | "3-col";
@@ -65,19 +98,36 @@ export interface DocumentFile {
   mime?: string;
 }
 
-export interface DocumentsBlock {
+export interface DocumentsBlock extends WidthStyle {
   id: string;
   type: "documents";
   title: string;
   documents: DocumentFile[];
 }
 
-export interface InstagramBlock {
+export interface InstagramBlock extends WidthStyle {
   id: string;
   type: "instagram";
   username: string;
   posts: { url: string }[];
   showProfileCard: boolean;
+}
+
+export type DividerKind = "line" | "space" | "ornament";
+
+export interface DividerBlock extends WidthStyle {
+  id: string;
+  type: "divider";
+  kind: DividerKind;
+  color?: string;        // bara för 'line' och 'ornament'
+  size: number;          // px: linjetjocklek eller mellanrumshöjd
+}
+
+export interface FormBlock extends WidthStyle {
+  id: string;
+  type: "form";
+  form_id: string | null;  // referens till forms-tabellen; null = utkast
+  override_title?: string; // valfri titel som ersätter formulärets egen
 }
 
 export type Block =
@@ -89,7 +139,9 @@ export type Block =
   | ButtonBlock
   | ColumnsBlock
   | DocumentsBlock
-  | InstagramBlock;
+  | InstagramBlock
+  | DividerBlock
+  | FormBlock;
 
 export type BlockKind = Block["type"];
 
@@ -106,7 +158,9 @@ export function isBlock(x: unknown): x is Block {
       b.type === "button" ||
       b.type === "columns" ||
       b.type === "documents" ||
-      b.type === "instagram")
+      b.type === "instagram" ||
+      b.type === "divider" ||
+      b.type === "form")
   );
 }
 
@@ -147,12 +201,7 @@ export function emptyBlock(kind: BlockKind): Block {
     case "gallery":
       return { id, type: "gallery", images: [] };
     case "factbox":
-      return {
-        id,
-        type: "factbox",
-        title: "Fakta",
-        facts: [{ id: newId("f"), label: "", value: "" }],
-      };
+      return { id, type: "factbox", title: "Fakta", facts: [{ id: newId("f"), label: "", value: "" }] };
     case "button":
       return { id, type: "button", text: "Knapp", href: "#", variant: "primary" };
     case "columns":
@@ -161,7 +210,16 @@ export function emptyBlock(kind: BlockKind): Block {
       return { id, type: "documents", title: "Dokument", documents: [] };
     case "instagram":
       return { id, type: "instagram", username: "", posts: [], showProfileCard: true };
+    case "divider":
+      return { id, type: "divider", kind: "line", size: 1 };
+    case "form":
+      return { id, type: "form", form_id: null };
   }
+}
+
+export function blockWidthClass(block: Block): string {
+  const w = block.width ?? "full";
+  return BLOCK_WIDTH_CLASS[w];
 }
 
 // ─── Hero settings ───────────────────────────────────────────────────────────
@@ -190,28 +248,17 @@ export interface HeroOverlay {
 }
 
 export const DEFAULT_HERO_BOX: HeroBox = {
-  position: "bottom-left",
-  offset_x: 20,
-  offset_y: 60,
-  max_width: 560,
-  background_color: "#F5EEE0",
-  background_opacity: 1,
-  border_radius: 22,
-  border_width: 2,
-  text_color: "#142028",
+  position: "bottom-left", offset_x: 20, offset_y: 60, max_width: 560,
+  background_color: "#F5EEE0", background_opacity: 1,
+  border_radius: 22, border_width: 2, text_color: "#142028",
 };
 
-export const DEFAULT_HERO_OVERLAY: HeroOverlay = {
-  color: "#000000",
-  opacity: 0,
-  gradient: "none",
-};
+export const DEFAULT_HERO_OVERLAY: HeroOverlay = { color: "#000000", opacity: 0, gradient: "none" };
 
 export function parseHeroBox(raw: unknown): HeroBox {
   if (!raw || typeof raw !== "object") return DEFAULT_HERO_BOX;
   return { ...DEFAULT_HERO_BOX, ...(raw as Partial<HeroBox>) };
 }
-
 export function parseHeroOverlay(raw: unknown): HeroOverlay {
   if (!raw || typeof raw !== "object") return DEFAULT_HERO_OVERLAY;
   return { ...DEFAULT_HERO_OVERLAY, ...(raw as Partial<HeroOverlay>) };
@@ -237,13 +284,7 @@ export function parseHomeSections(raw: unknown): HomeSection[] {
     const s = item as Partial<HomeSection>;
     if (!s.id || !s.type) continue;
     if (s.type !== "feed" && s.type !== "projects" && s.type !== "activities" && s.type !== "groups") continue;
-    result.push({
-      id: s.id,
-      type: s.type,
-      title: s.title ?? "",
-      visible: s.visible !== false,
-      limit: s.limit,
-    });
+    result.push({ id: s.id, type: s.type, title: s.title ?? "", visible: s.visible !== false, limit: s.limit });
   }
   return result;
 }
@@ -281,11 +322,7 @@ export const WIDTH_CONTAINER_CLASS: Record<ContentWidth, string> = {
 
 // ─── Activity extra images ───────────────────────────────────────────────────
 
-export interface ActivityImage {
-  path: string;
-  alt?: string;
-  caption?: string;
-}
+export interface ActivityImage { path: string; alt?: string; caption?: string }
 
 export function parseActivityImages(raw: unknown): ActivityImage[] {
   if (!Array.isArray(raw)) return [];
@@ -304,7 +341,7 @@ export function parseActivityImages(raw: unknown): ActivityImage[] {
   return out;
 }
 
-// ─── Fonts & button style ───────────────────────────────────────────────────
+// ─── Fonts, buttons, typography ─────────────────────────────────────────────
 
 export type FontHeading = "fraunces" | "playfair" | "dm-serif" | "space-grotesk";
 export type FontBody = "inter" | "manrope" | "lora" | "source-sans";
@@ -343,11 +380,8 @@ export interface ButtonStyle {
 }
 
 export const DEFAULT_BUTTON_STYLE: ButtonStyle = {
-  shape: "pill",
-  background_color: "#142028",
-  text_color: "#F5EEE0",
-  border_width: 0,
-  border_color: "#142028",
+  shape: "pill", background_color: "#142028", text_color: "#F5EEE0",
+  border_width: 0, border_color: "#142028",
 };
 
 export function parseButtonStyle(raw: unknown): ButtonStyle {
@@ -363,9 +397,7 @@ export function parseButtonStyle(raw: unknown): ButtonStyle {
 }
 
 export const BUTTON_RADIUS_PX: Record<ButtonShape, number> = {
-  pill: 999,
-  rounded: 12,
-  square: 4,
+  pill: 999, rounded: 12, square: 4,
 };
 
 // ─── Site settings ───────────────────────────────────────────────────────────
@@ -380,6 +412,10 @@ export interface SiteSettings {
   fontHeading: FontHeading;
   fontBody: FontBody;
   buttonStyle: ButtonStyle;
+  bodyTextColor: string | null;
+  footerTextColor: string | null;
+  bodyTextSize: number;         // 12-22, default 16
+  headingSizeScale: number;     // 0.7-1.5, default 1.0
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -392,4 +428,67 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   fontHeading: "fraunces",
   fontBody: "inter",
   buttonStyle: DEFAULT_BUTTON_STYLE,
+  bodyTextColor: null,
+  footerTextColor: null,
+  bodyTextSize: 16,
+  headingSizeScale: 1.0,
 };
+
+// ─── Forms ───────────────────────────────────────────────────────────────────
+
+export type FormFieldType = "text" | "textarea" | "email" | "tel" | "number" | "select" | "radio" | "checkbox";
+
+export interface FormField {
+  id: string;
+  type: FormFieldType;
+  label: string;
+  placeholder?: string;
+  required: boolean;
+  options?: string[];   // för select/radio
+  helpText?: string;
+}
+
+export interface FormDefinition {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  fields: FormField[];
+  notification_email: string | null;
+  reply_subject: string | null;
+  reply_body: string | null;
+  success_message: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export function parseFormFields(raw: unknown): FormField[] {
+  if (!Array.isArray(raw)) return [];
+  const out: FormField[] = [];
+  const valid: FormFieldType[] = ["text", "textarea", "email", "tel", "number", "select", "radio", "checkbox"];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const f = item as Partial<FormField>;
+    if (typeof f.id !== "string" || !valid.includes(f.type as FormFieldType)) continue;
+    out.push({
+      id: f.id,
+      type: f.type as FormFieldType,
+      label: f.label ?? "",
+      placeholder: f.placeholder,
+      required: !!f.required,
+      options: Array.isArray(f.options) ? f.options.filter((o): o is string => typeof o === "string") : undefined,
+      helpText: f.helpText,
+    });
+  }
+  return out;
+}
+
+export function emptyField(type: FormFieldType): FormField {
+  return {
+    id: newId("fld"),
+    type,
+    label: type === "email" ? "E-post" : type === "textarea" ? "Meddelande" : "Fält",
+    required: type === "email",
+    options: type === "select" || type === "radio" ? ["Alternativ 1", "Alternativ 2"] : undefined,
+  };
+}

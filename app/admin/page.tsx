@@ -31,16 +31,30 @@ export default async function AdminDashboard() {
           <h1 className="font-serif text-4xl md:text-5xl font-semibold text-skin-ink -tracking-[0.5px]">
             Admin
           </h1>
-          <Link
-            href="/admin/installningar"
-            className="inline-flex items-center gap-2 px-4 py-2.5 border-[1.5px] border-skin-ink text-skin-ink rounded-full text-[13px] font-semibold no-underline"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8" fill="none" />
-              <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-            Sajtinställningar
-          </Link>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Link
+              href="/admin/anmalningar"
+              className="inline-flex items-center gap-2 px-4 py-2.5 border-[1.5px] border-skin-ink text-skin-ink rounded-full text-[13px] font-semibold no-underline"
+            >
+              Anmälningar
+            </Link>
+            <Link
+              href="/admin/formular"
+              className="inline-flex items-center gap-2 px-4 py-2.5 border-[1.5px] border-skin-ink text-skin-ink rounded-full text-[13px] font-semibold no-underline"
+            >
+              Formulär
+            </Link>
+            <Link
+              href="/admin/installningar"
+              className="inline-flex items-center gap-2 px-4 py-2.5 border-[1.5px] border-skin-ink text-skin-ink rounded-full text-[13px] font-semibold no-underline"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8" fill="none" />
+                <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+              Sajtinställningar
+            </Link>
+          </div>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">

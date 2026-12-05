@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { transformedUrl, publicUrl } from "@/lib/media/storage";
-import type { Block, ColumnsBlock, DocumentsBlock, InstagramBlock } from "@/lib/cms/blocks";
+import type { Block, ColumnsBlock, DocumentsBlock, InstagramBlock, DividerBlock, FormBlock } from "@/lib/cms/blocks";
+import { FormBlockRenderer } from "./forms/FormBlockRenderer";
 
 interface Props {
   block: Block;
@@ -17,10 +18,10 @@ export function BlockRenderer({ block: b }: Props) {
   if (b.type === "heading") {
     const cls =
       b.level === 1
-        ? "font-serif text-3xl md:text-4xl font-semibold text-skin-ink mt-10 first:mt-0 -tracking-[0.5px]"
+        ? "font-serif font-semibold text-skin-ink mt-10 first:mt-0 -tracking-[0.5px] leading-[1.1]"
         : b.level === 2
-          ? "font-serif text-2xl md:text-[28px] font-semibold text-skin-ink mt-10"
-          : "font-serif text-xl md:text-[22px] font-semibold text-skin-ink mt-8";
+          ? "font-serif font-semibold text-skin-ink mt-10 leading-[1.2]"
+          : "font-serif font-semibold text-skin-ink mt-8 leading-[1.25]";
     const style = textStyle(b);
     if (b.level === 1) return <h1 className={cls} style={style}>{b.text}</h1>;
     if (b.level === 2) return <h2 className={cls} style={style}>{b.text}</h2>;
@@ -29,7 +30,7 @@ export function BlockRenderer({ block: b }: Props) {
 
   if (b.type === "paragraph") {
     return (
-      <p className="mt-4 text-[17px] leading-[1.6] text-skin-ink" style={textStyle(b)}>
+      <p className="mt-4 leading-[1.6] text-skin-ink" style={textStyle(b)}>
         {b.text}
       </p>
     );
@@ -85,14 +86,14 @@ export function BlockRenderer({ block: b }: Props) {
   }
 
   if (b.type === "button") {
-    const base = "inline-block mt-6 px-5 py-3 rounded-full font-semibold no-underline border-2 border-skin-ink";
-    const variant = b.variant === "primary" ? `${base} bg-skin-accent text-skin-ink` : `${base} bg-transparent text-skin-ink`;
-    return <a href={b.href} className={variant}>{b.text}</a>;
+    return <a href={b.href} className="site-btn mt-6">{b.text}</a>;
   }
 
   if (b.type === "columns") return <ColumnsRenderer block={b} />;
   if (b.type === "documents") return <DocumentsRenderer block={b} />;
   if (b.type === "instagram") return <InstagramRenderer block={b} />;
+  if (b.type === "divider") return <DividerRenderer block={b} />;
+  if (b.type === "form") return <FormBlockRenderer block={b} />;
 
   return null;
 }
@@ -135,25 +136,13 @@ function DocumentsRenderer({ block }: { block: DocumentsBlock }) {
                 {label}
               </span>
               <div className="flex-1 min-w-0">
-                <a
-                  href={url ?? "#"}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-skin-ink font-semibold hover:underline no-underline block truncate"
-                >
+                <a href={url ?? "#"} target="_blank" rel="noreferrer" className="text-skin-ink font-semibold hover:underline no-underline block truncate">
                   {d.name}
                 </a>
-                {d.size != null && (
-                  <span className="text-[11.5px] text-skin-muted font-mono">{formatBytes(d.size)}</span>
-                )}
+                {d.size != null && <span className="text-[11.5px] text-skin-muted font-mono">{formatBytes(d.size)}</span>}
               </div>
               {url && (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-1.5 bg-skin-ink text-skin-cream rounded-full text-[12px] font-semibold no-underline"
-                >
+                <a href={url} target="_blank" rel="noreferrer" className="px-3 py-1.5 bg-skin-ink text-skin-cream rounded-full text-[12px] font-semibold no-underline">
                   Öppna
                 </a>
               )}
@@ -174,23 +163,15 @@ function formatBytes(n: number): string {
 function InstagramRenderer({ block }: { block: InstagramBlock }) {
   const username = block.username.trim();
   if (!username && block.posts.length === 0) return null;
-
   const validPosts = block.posts.filter((p) => /instagram\.com\/(p|reel)\//.test(p.url));
-
   return (
     <aside className="mt-8">
       {block.showProfileCard && username && (
         <a
-          href={`https://instagram.com/${username}`}
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center gap-3 p-4 bg-skin-surface border border-skin-border rounded-[16px] no-underline mb-4 hover:shadow-[0_4px_16px_rgba(20,32,40,0.08)]"
+          href={`https://instagram.com/${username}`} target="_blank" rel="noreferrer"
+          className="flex items-center gap-3 p-4 bg-skin-surface border border-skin-border rounded-[16px] no-underline mb-4"
         >
-          <span
-            aria-hidden="true"
-            className="w-11 h-11 rounded-[12px] flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg,#FFDC80 0%,#F77737 25%,#F56040 50%,#E1306C 75%,#833AB4 100%)" }}
-          >
+          <span aria-hidden="true" className="w-11 h-11 rounded-[12px] flex items-center justify-center" style={{ background: "linear-gradient(135deg,#FFDC80 0%,#F77737 25%,#F56040 50%,#E1306C 75%,#833AB4 100%)" }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="5" stroke="#fff" strokeWidth="1.8" />
               <circle cx="12" cy="12" r="4" stroke="#fff" strokeWidth="1.8" />
@@ -207,7 +188,13 @@ function InstagramRenderer({ block }: { block: InstagramBlock }) {
       {validPosts.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {validPosts.map((p, i) => (
-            <InstagramEmbed key={`${p.url}-${i}`} url={p.url} />
+            <div key={`${p.url}-${i}`} className="aspect-square bg-skin-cream border border-skin-border rounded-[14px] overflow-hidden relative">
+              <iframe
+                src={`${p.url.split("?")[0].replace(/\/$/, "")}/embed`}
+                title="Instagram-inlägg" allow="encrypted-media"
+                className="absolute inset-0 w-full h-full" style={{ border: 0 }}
+              />
+            </div>
           ))}
         </div>
       )}
@@ -215,17 +202,27 @@ function InstagramRenderer({ block }: { block: InstagramBlock }) {
   );
 }
 
-function InstagramEmbed({ url }: { url: string }) {
-  const clean = url.split("?")[0].replace(/\/$/, "");
+function DividerRenderer({ block }: { block: DividerBlock }) {
+  if (block.kind === "space") {
+    return <div style={{ height: `${block.size}px` }} aria-hidden="true" />;
+  }
+  if (block.kind === "ornament") {
+    return (
+      <div className="my-10 flex items-center justify-center" aria-hidden="true">
+        <span className="flex items-center gap-3 text-skin-muted" style={{ color: block.color ?? undefined }}>
+          <span style={{ display: "block", width: 80, height: 1, background: "currentColor", opacity: 0.4 }} />
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2l2.5 6.5L21 10l-5.5 4.5L17 22l-5-3.5L7 22l1.5-7.5L3 10l6.5-1.5z" fill="currentColor" opacity="0.7" />
+          </svg>
+          <span style={{ display: "block", width: 80, height: 1, background: "currentColor", opacity: 0.4 }} />
+        </span>
+      </div>
+    );
+  }
   return (
-    <div className="aspect-square bg-skin-cream border border-skin-border rounded-[14px] overflow-hidden relative">
-      <iframe
-        src={`${clean}/embed`}
-        title="Instagram-inlägg"
-        allow="encrypted-media"
-        className="absolute inset-0 w-full h-full"
-        style={{ border: 0 }}
-      />
-    </div>
+    <hr
+      className="my-10 border-0"
+      style={{ height: `${block.size}px`, background: block.color ?? "var(--skin-border)" }}
+    />
   );
 }

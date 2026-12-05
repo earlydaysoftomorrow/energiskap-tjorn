@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   newId,
   type Block,
@@ -14,11 +14,15 @@ import {
   type DocumentsBlock,
   type InstagramBlock,
   type DocumentFile,
+  type DividerBlock,
+  type DividerKind,
+  type FormBlock,
 } from "@/lib/cms/blocks";
 import { ColorPicker } from "./ColorPicker";
 import { ImageUpload } from "@/components/media/ImageUpload";
 import { transformedUrl, STORAGE_BUCKET } from "@/lib/media/storage";
 import { createClient } from "@/lib/supabase/client";
+import { FormBuilder } from "./forms/FormBuilder";
 
 const KIND_LABEL: Record<Block["type"], string> = {
   heading: "Rubrik",
@@ -30,6 +34,8 @@ const KIND_LABEL: Record<Block["type"], string> = {
   columns: "Kolumner",
   documents: "Dokument",
   instagram: "Instagram",
+  divider: "Avdelare",
+  form: "Formulär",
 };
 
 interface Props {
@@ -67,6 +73,12 @@ export function BlockForm({ block, uploadPrefix, onChange, onSave, onCancel }: P
       )}
       {block.type === "columns" && (
         <ColumnsLayoutForm block={block} onChange={onChange as (p: Partial<ColumnsBlock>) => void} />
+      )}
+      {block.type === "divider" && (
+        <DividerForm block={block} onChange={onChange as (p: Partial<DividerBlock>) => void} />
+      )}
+      {block.type === "form" && (
+        <FormBlockForm block={block} onChange={onChange as (p: Partial<FormBlock>) => void} />
       )}
       {block.type === "documents" && (
         <DocumentsForm block={block} uploadPrefix={uploadPrefix} onChange={onChange as (p: Partial<DocumentsBlock>) => void} />
@@ -423,6 +435,114 @@ function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} kB`;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+// ─── Divider ─────────────────────────────────────────────────────────────────
+
+const DIVIDER_LABEL: Record<DividerKind, string> = {
+  line: "Horisontell linje",
+  space: "Tomt mellanrum",
+  ornament: "Ornament med linje",
+};
+
+function DividerForm({ block, onChange }: { block: DividerBlock; onChange: (p: Partial<DividerBlock>) => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="text-[11px] font-semibold text-skin-ink flex items-center gap-2">
+        Typ
+        <select
+          value={block.kind}
+          onChange={(e) => {
+            const kind = e.target.value as DividerKind;
+            const defaultSize = kind === "space" ? 40 : 1;
+            onChange({ kind, size: defaultSize });
+          }}
+          className="px-2 py-1 rounded border border-skin-border bg-white text-sm"
+        >
+          {(Object.keys(DIVIDER_LABEL) as DividerKind[]).map((k) => (
+            <option key={k} value={k}>{DIVIDER_LABEL[k]}</option>
+          ))}
+        </select>
+      </label>
+      <label className="block text-[11px] font-semibold text-skin-ink">
+        {block.kind === "space" ? `Höjd ${block.size}px` : `Tjocklek ${block.size}px`}
+        <input
+          type="range"
+          min={block.kind === "space" ? 8 : 1}
+          max={block.kind === "space" ? 160 : 8}
+          value={block.size}
+          onChange={(e) => onChange({ size: Number(e.target.value) })}
+          className="w-full"
+        />
+      </label>
+      {block.kind !== "space" && (
+        <ColorPicker value={block.color} onChange={(c) => onChange({ color: c })} label="Färg" />
+      )}
+    </div>
+  );
+}
+
+// ─── Form block ─────────────────────────────────────────────────────────────
+
+function FormBlockForm({ block, onChange }: { block: FormBlock; onChange: (p: Partial<FormBlock>) => void }) {
+  const [forms, setForms] = useState<{ id: string; title: string; slug: string }[]>([]);
+  const [showBuilder, setShowBuilder] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const supabase = createClient();
+      const { data } = await supabase.from("forms").select("id, title, slug").order("title");
+      setForms(data ?? []);
+    })();
+  }, [block.form_id]);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="block">
+        <span className="text-[11px] font-semibold text-skin-ink">Välj befintligt formulär</span>
+        <select
+          value={block.form_id ?? ""}
+          onChange={(e) => onChange({ form_id: e.target.value || null })}
+          className="mt-1 w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm"
+        >
+          <option value="">— Välj —</option>
+          {forms.map((f) => (
+            <option key={f.id} value={f.id}>{f.title}</option>
+          ))}
+        </select>
+      </label>
+
+      <label className="block">
+        <span className="text-[11px] font-semibold text-skin-ink">Egen rubrik på denna sida (valfritt)</span>
+        <input
+          type="text"
+          value={block.override_title ?? ""}
+          onChange={(e) => onChange({ override_title: e.target.value || undefined })}
+          placeholder="Lämna tom för att använda formulärets titel"
+          className="mt-1 w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-sm"
+        />
+      </label>
+
+      <div className="border-t border-skin-border pt-3">
+        <button
+          type="button"
+          onClick={() => setShowBuilder((s) => !s)}
+          className="text-[12px] font-semibold text-skin-primary underline underline-offset-2"
+        >
+          {showBuilder ? "Dölj formulär­redigeraren" : block.form_id ? "Redigera formuläret" : "Skapa nytt formulär"}
+        </button>
+      </div>
+
+      {showBuilder && (
+        <div className="mt-3 border border-skin-border rounded-[14px] p-4 bg-skin-bg/60">
+          <FormBuilder
+            formId={block.form_id}
+            onFormSaved={(id) => onChange({ form_id: id })}
+          />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export { KIND_LABEL };

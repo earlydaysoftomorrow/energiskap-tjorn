@@ -15,52 +15,60 @@ Kör i ordning i Supabase SQL Editor:
 6. `0006_navigation_status_columns_home.sql`
 7. `0007_site_settings_layout_blocks.sql`
 8. `0008_fonts_buttons_footer.sql`
+9. `0009_forms_and_typography.sql`
 
-Efter 0002: **Settings › Data API › Exposed schemas** → `common, energiskap_tjorn`.
+## Nytt i Steg 7
 
-## Sajtinställningar (`/admin/installningar`)
+**Friare blockplacering (Variant 1)**
+- Varje block har en bredd: **Full / 3/4 / 2/3 / 1/2 / 1/3 / 1/4**
+- Blocken flödar i ett 12-kolumners CSS-grid med wrap
+- Bredd-dropdown i blockets admin-toolbar (hover)
 
-- Namn + rubrik i toppmenyn
-- Egen logga (PNG/SVG)
-- **Typsnitt** — välj mellan 4 rubrikfonts (Fraunces, Playfair Display, DM Serif
-  Display, Space Grotesk) och 4 bodyfonts (Inter, Manrope, Lora, Source Sans 3).
-  Alla är Google Fonts, bytet slår igenom på hela sajten vid nästa laddning.
-- **Knappstil** — form (pill/rundad/rak), bakgrund, text, ram. Appliceras på
-  knappar med klassen `site-btn` (hero-CTA, "Bli medlem", "Logga in").
-- Standardbakgrund (sajtgemensam)
-- **Sidfotens bakgrund**
+**Nya block-typer**
+- **Avdelare** — linje, mellanrum eller ornament (med färg + storlek)
+- **Formulär** — referens till återanvändbara formulär
 
-## Per-sida layout
+**Formulär (anmälningsformulär)**
+- Egen admin-vy: `/admin/formular` — skapa, redigera, dela formulär
+- Egen admin-vy: `/admin/anmalningar` — inkomna anmälningar med filter per formulär
+- Block-typen `Formulär` kan antingen välja befintligt eller skapa nytt inline
+- Fälttyper: text, textyta, e-post, telefon, siffra, rullista, radio, kryssruta
+- Admin-inställningar: notifierings-mail, svarsmail (ämne + innehåll), bekräftelse­text
+- Lagras i tabellen `forms` + inkomna i `form_submissions`
+- E-post skickas via Resend om `RESEND_API_KEY` är satt i env (annars sparas bara)
 
-Admin-pill "Layout: Smal/Bred/Full" på varje detalj­sida:
-- Innehållsbredd
-- Bakgrundsfärg per sida — med tydlig "Använd sajtens standard"-knapp när färg
-  är satt. Lämnas den oset används site-värdet.
+**Typografi i sajtinställningar**
+- Rubrik-font (4 val), body-font (4 val)
+- Brödtextens storlek (12–22 px) + rubrikskala (0.7×–1.5×)
+- **Brödtextens färg** (gäller all text)
+- **Sidfotens textfärg**
+- Live-förhandsvisning
 
-## Dra-och-släpp mellan kolumner
+**Sajtinställningar reorganiserade**
+- Fyra tabbar: Identitet · Typografi · Färger · Knappar
+- Tydliga kort med rubrik + förklaringstext per inställning
 
-Du kan dra block **in i**, **ut ur** och **mellan** kolumner i kolumn-blocket.
-Tomma kolumner markerar sig med orangea högdagrer när du drar över dem. Själva
-kolumn-blocket kan inte hamna inuti en annan kolumn.
+**Övriga fixar**
+- Sidfoten går hela sidbredden
+- Horisontell linje + copyright-rad i sidfoten borttagen
+- Home sections (projekt, flöde, aktiviteter, grupper) har nu `max-w-6xl mx-auto`
+- Hem-sidans block-editor matchar sektionernas bredd — inga mer "vänstercentrerade" block
 
-## Nya block-typer
+## E-postinställningar (valfritt)
 
-- **Dokument** — admin laddar upp PDF/DOC/XLSX, visas som lista med öppna-knappar
-- **Instagram** — profilkort + upp till 6 embeddade inlägg via officiell iframe
+För att formulär ska skicka notifierings- och bekräftelsemail behöver
+du sätta:
 
-## Aktiviteter
+```
+RESEND_API_KEY=re_...
+FORM_EMAIL_FROM=info@energiskap.se
+```
 
-- Period (start + slut)
-- **Utvald omslagsbild** visas som en stor 192×auto-thumbnail till vänster i
-  kalendern (tidigare liten 80×64). Samma bild som används på detaljsidans hero.
-- Separata "utvalda bilder"-bildstrip på detaljsidan
-- "Lägg till i kalender"-knapp (Google + .ics)
+i Vercel-projektets env vars. Utan dessa sparas anmälningarna bara i DB
+och syns under `/admin/anmalningar`.
 
-## Startsidan
-
-- Pågående projekt-sektionen är nu kompakt (kvadratiska 2-5 kolumners-kort), så
-  det tar mindre plats.
-- Sektioner är konfigurerbara (drag, rubrik, antal, synlighet)
+Resend-kontot behöver verifierad avsändar­domän. Alternativ: använd
+Supabase Edge Functions med SMTP — kräver mer setup.
 
 ## Lokal utveckling
 
@@ -70,10 +78,8 @@ npm install
 npm run dev
 ```
 
-## Kommer i Steg 7
+## Kommer i Steg 8
 
-- Flexibel block­placering (bredd per block — ersätter behovet av kolumn-block
-  i de flesta fall)
 - Verktyget **Tjörns energikarta** (Fas 1)
-- Användarhantering-UI för admin
-- ActivityPub
+- Användarhantering-UI för admin (rolländringar utan SQL)
+- ActivityPub (följ, utgående posts, inbox)

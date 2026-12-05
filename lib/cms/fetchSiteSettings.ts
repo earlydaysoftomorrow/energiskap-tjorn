@@ -1,11 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import {
-  parseBlocks,
-  parseFontHeading,
-  parseFontBody,
-  parseButtonStyle,
-  DEFAULT_SITE_SETTINGS,
-  type SiteSettings,
+  parseBlocks, parseFontHeading, parseFontBody, parseButtonStyle,
+  DEFAULT_SITE_SETTINGS, type SiteSettings,
 } from "@/lib/cms/blocks";
 
 export async function fetchSiteSettings(): Promise<SiteSettings> {
@@ -13,7 +9,7 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
   const { data } = await supabase
     .from("site_settings")
     .select(
-      "site_name, nav_title, logo_image_path, background_color, footer_background_color, footer_blocks, font_heading, font_body, button_style",
+      "site_name, nav_title, logo_image_path, background_color, footer_background_color, footer_blocks, font_heading, font_body, button_style, body_text_color, footer_text_color, body_text_size, heading_size_scale",
     )
     .eq("id", "main")
     .maybeSingle();
@@ -30,5 +26,9 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
     fontHeading: parseFontHeading(data.font_heading),
     fontBody: parseFontBody(data.font_body),
     buttonStyle: parseButtonStyle(data.button_style),
+    bodyTextColor: data.body_text_color ?? null,
+    footerTextColor: data.footer_text_color ?? null,
+    bodyTextSize: typeof data.body_text_size === "number" ? data.body_text_size : 16,
+    headingSizeScale: typeof data.heading_size_scale === "number" ? Number(data.heading_size_scale) : 1,
   };
 }

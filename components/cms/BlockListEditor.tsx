@@ -3,31 +3,19 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  DndContext,
-  closestCorners,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  useDroppable,
-  type DragEndEvent,
-  type DragOverEvent,
-  type DragStartEvent,
-  DragOverlay,
+  DndContext, closestCorners, PointerSensor, useSensor, useSensors, useDroppable,
+  type DragEndEvent, type DragOverEvent, type DragStartEvent, DragOverlay,
 } from "@dnd-kit/core";
 import {
-  SortableContext,
-  arrayMove,
-  useSortable,
-  verticalListSortingStrategy,
+  SortableContext, arrayMove, useSortable, verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 import { createClient } from "@/lib/supabase/client";
 import {
   emptyBlock,
-  type Block,
-  type BlockKind,
-  type ColumnsBlock,
+  BLOCK_WIDTH_CLASS, BLOCK_WIDTH_LABEL,
+  type Block, type BlockKind, type BlockWidth, type ColumnsBlock,
 } from "@/lib/cms/blocks";
 import { BlockRenderer } from "./BlockRenderer";
 import { BlockForm, KIND_LABEL } from "./BlockForms";
@@ -45,16 +33,11 @@ interface Props {
 }
 
 const KINDS: BlockKind[] = [
-  "heading",
-  "paragraph",
-  "image",
-  "gallery",
-  "factbox",
-  "button",
-  "documents",
-  "instagram",
-  "columns",
+  "heading", "paragraph", "image", "gallery", "factbox",
+  "button", "documents", "instagram", "form", "divider", "columns",
 ];
+
+const WIDTHS: BlockWidth[] = ["full", "3/4", "2/3", "1/2", "1/3", "1/4"];
 
 // ─── Container path helpers ──────────────────────────────────────────────────
 
@@ -66,7 +49,6 @@ function containerId(p: ContainerPath): string {
   if (p.kind === "root") return ROOT_ID;
   return `col::${p.parentId}::${p.colIdx}`;
 }
-
 function parseContainerId(id: string): ContainerPath | null {
   if (id === ROOT_ID) return { kind: "root" };
   if (!id.startsWith("col::")) return null;
@@ -74,8 +56,6 @@ function parseContainerId(id: string): ContainerPath | null {
   if (parts.length !== 3) return null;
   return { kind: "col", parentId: parts[1], colIdx: Number(parts[2]) };
 }
-
-/** Bygger en karta från varje block-id till dess container-path. */
 function buildContainerMap(blocks: Block[]): Map<string, ContainerPath> {
   const m = new Map<string, ContainerPath>();
   for (const b of blocks) {
@@ -90,16 +70,12 @@ function buildContainerMap(blocks: Block[]): Map<string, ContainerPath> {
   }
   return m;
 }
-
-/** Hämtar listan av block i en given container. */
 function getContainer(blocks: Block[], p: ContainerPath): Block[] {
   if (p.kind === "root") return blocks;
   const parent = blocks.find((b) => b.id === p.parentId);
   if (!parent || parent.type !== "columns") return [];
   return parent.columns[p.colIdx] ?? [];
 }
-
-/** Returnerar nya block där containerns innehåll ersatts. */
 function setContainer(blocks: Block[], p: ContainerPath, next: Block[]): Block[] {
   if (p.kind === "root") return next;
   return blocks.map((b) => {
@@ -108,8 +84,6 @@ function setContainer(blocks: Block[], p: ContainerPath, next: Block[]): Block[]
     return { ...b, columns: cols } as ColumnsBlock;
   });
 }
-
-/** Tar bort ett block med givet id från vart det nu än ligger. */
 function removeById(blocks: Block[], id: string): Block[] {
   const next: Block[] = [];
   for (const b of blocks) {
@@ -122,7 +96,6 @@ function removeById(blocks: Block[], id: string): Block[] {
   }
   return next;
 }
-
 function findById(blocks: Block[], id: string): Block | null {
   for (const b of blocks) {
     if (b.id === id) return b;
@@ -139,12 +112,7 @@ function findById(blocks: Block[], id: string): Block | null {
 // ─── Component ──────────────────────────────────────────────────────────────
 
 export function BlockListEditor({
-  rowId,
-  table,
-  column,
-  initial,
-  canEdit,
-  uploadPrefix,
+  rowId, table, column, initial, canEdit, uploadPrefix,
 }: Props) {
   const router = useRouter();
   const [blocks, setBlocks] = useState<Block[]>(initial);
@@ -166,9 +134,7 @@ export function BlockListEditor({
       function patchIn(list: Block[]): Block[] {
         return list.map((b) => {
           if (b.id === id) return { ...b, ...patch } as Block;
-          if (b.type === "columns") {
-            return { ...b, columns: b.columns.map(patchIn) } as ColumnsBlock;
-          }
+          if (b.type === "columns") return { ...b, columns: b.columns.map(patchIn) } as ColumnsBlock;
           return b;
         });
       }
@@ -176,25 +142,29 @@ export function BlockListEditor({
     });
   }
 
-  function removeTop(id: string) {
-    void persist(removeById(blocks, id));
+  function setBlockWidth(id: string, width: BlockWidth) {
+    const next = (function mapIn(list: Block[]): Block[] {
+      return list.map((b) => {
+        if (b.id === id) return { ...b, width } as Block;
+        if (b.type === "columns") return { ...b, columns: b.columns.map(mapIn) } as ColumnsBlock;
+        return b;
+      });
+    })(blocks);
+    void persist(next);
   }
 
+  function removeTop(id: string) { void persist(removeById(blocks, id)); }
   function addTop(kind: BlockKind) {
     const nb = emptyBlock(kind);
     void persist([...blocks, nb]);
     setEditingId(nb.id);
   }
 
-  function handleDragStart(e: DragStartEvent) {
-    setDraggingId(String(e.active.id));
-  }
-
+  function handleDragStart(e: DragStartEvent) { setDraggingId(String(e.active.id)); }
   function handleDragEnd(e: DragEndEvent) {
     setDraggingId(null);
     const { active, over } = e;
     if (!over) return;
-
     const activeId = String(active.id);
     const overId = String(over.id);
     if (activeId === overId) return;
@@ -203,8 +173,6 @@ export function BlockListEditor({
     const sourcePath = containerMap.get(activeId);
     if (!sourcePath) return;
 
-    // Bestäm target-container: om över en container-dropzone direkt, använd den.
-    // Annars: om över ett annat block, hitta blockets container.
     let targetPath: ContainerPath | null = parseContainerId(overId);
     let overBlockIdx: number | null = null;
 
@@ -215,34 +183,26 @@ export function BlockListEditor({
       overBlockIdx = targetList.findIndex((b) => b.id === overId);
     }
 
-    // Spärr: ett kolumn-block får inte hamna inuti en kolumn.
     const activeBlock = findById(blocks, activeId);
     if (activeBlock?.type === "columns" && targetPath.kind === "col") return;
 
-    // Samma container → reorder.
     if (
       sourcePath.kind === targetPath.kind &&
       (sourcePath.kind === "root" ||
-        (sourcePath.kind === "col" &&
-          targetPath.kind === "col" &&
-          sourcePath.parentId === targetPath.parentId &&
-          sourcePath.colIdx === targetPath.colIdx))
+        (sourcePath.kind === "col" && targetPath.kind === "col" &&
+          sourcePath.parentId === targetPath.parentId && sourcePath.colIdx === targetPath.colIdx))
     ) {
       const list = getContainer(blocks, sourcePath);
       const oldIdx = list.findIndex((b) => b.id === activeId);
       let newIdx = overBlockIdx ?? list.length - 1;
-      if (oldIdx < 0 || newIdx < 0) return;
-      if (oldIdx === newIdx) return;
-      const reordered = arrayMove(list, oldIdx, newIdx);
-      void persist(setContainer(blocks, sourcePath, reordered));
+      if (oldIdx < 0 || newIdx < 0 || oldIdx === newIdx) return;
+      void persist(setContainer(blocks, sourcePath, arrayMove(list, oldIdx, newIdx)));
       return;
     }
 
-    // Olika container → flytta.
     if (!activeBlock) return;
     const withoutSource = setContainer(
-      blocks,
-      sourcePath,
+      blocks, sourcePath,
       getContainer(blocks, sourcePath).filter((b) => b.id !== activeId),
     );
     const targetList = getContainer(withoutSource, targetPath);
@@ -251,15 +211,15 @@ export function BlockListEditor({
     void persist(setContainer(withoutSource, targetPath, nextList));
   }
 
-  function handleDragOver(_: DragOverEvent) {
-    // No-op — DragEndEvent hanterar allt. Finns för framtida auto-scroll.
-  }
+  function handleDragOver(_: DragOverEvent) {}
 
   if (!canEdit) {
     return (
-      <article className="mt-10">
+      <article className="mt-10 grid grid-cols-12 gap-x-6 gap-y-6">
         {blocks.map((b) => (
-          <BlockRenderer key={b.id} block={b} />
+          <div key={b.id} className={BLOCK_WIDTH_CLASS[b.width ?? "full"]}>
+            <BlockRenderer block={b} />
+          </div>
         ))}
       </article>
     );
@@ -278,18 +238,15 @@ export function BlockListEditor({
     >
       <RootDroppable>
         <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
-          <article className="mt-10">
+          <article className="mt-10 grid grid-cols-12 gap-x-6 gap-y-6">
             {blocks.map((b) => (
-              <SortableBlock key={b.id} id={b.id}>
+              <SortableBlock key={b.id} id={b.id} widthClass={BLOCK_WIDTH_CLASS[b.width ?? "full"]}>
                 {editingId === b.id ? (
                   <BlockForm
                     block={b}
                     uploadPrefix={uploadPrefix}
                     onChange={(patch) => patchBlock(b.id, patch)}
-                    onSave={() => {
-                      void persist(blocks);
-                      setEditingId(null);
-                    }}
+                    onSave={() => { void persist(blocks); setEditingId(null); }}
                     onCancel={() => setEditingId(null)}
                   />
                 ) : b.type === "columns" ? (
@@ -306,9 +263,7 @@ export function BlockListEditor({
                       const nb = emptyBlock(kind);
                       const next = blocks.map((x) => {
                         if (x.id !== parentId || x.type !== "columns") return x;
-                        const cols = x.columns.map((c, i) =>
-                          i === colIdx ? [...c, nb] : c,
-                        );
+                        const cols = x.columns.map((c, i) => (i === colIdx ? [...c, nb] : c));
                         return { ...x, columns: cols } as ColumnsBlock;
                       });
                       void persist(next);
@@ -320,6 +275,8 @@ export function BlockListEditor({
                   <>
                     <BlockRenderer block={b} />
                     <AdminBlockBar
+                      currentWidth={b.width ?? "full"}
+                      onChangeWidth={(w) => setBlockWidth(b.id, w)}
                       onEdit={() => setEditingId(b.id)}
                       onDelete={() => removeTop(b.id)}
                       label={KIND_LABEL[b.type]}
@@ -329,7 +286,10 @@ export function BlockListEditor({
               </SortableBlock>
             ))}
 
-            <AddBlockRow onAdd={addTop} />
+            {/* AddBlockRow tar hela bredden */}
+            <div className="col-span-12">
+              <AddBlockRow onAdd={addTop} />
+            </div>
           </article>
         </SortableContext>
       </RootDroppable>
@@ -357,6 +317,8 @@ function describeBlock(b: Block): string {
   if (b.type === "documents") return b.title || "Dokument";
   if (b.type === "instagram") return b.username ? `@${b.username}` : "Instagram";
   if (b.type === "columns") return `Kolumner · ${b.layout}`;
+  if (b.type === "divider") return "Avdelare";
+  if (b.type === "form") return "Formulär";
   return KIND_LABEL[b.type];
 }
 
@@ -367,7 +329,7 @@ function RootDroppable({ children }: { children: React.ReactNode }) {
   return <div ref={setNodeRef}>{children}</div>;
 }
 
-function SortableBlock({ id, children }: { id: string; children: React.ReactNode }) {
+function SortableBlock({ id, widthClass, children }: { id: string; widthClass: string; children: React.ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -376,7 +338,7 @@ function SortableBlock({ id, children }: { id: string; children: React.ReactNode
     opacity: isDragging ? 0.4 : undefined,
   };
   return (
-    <div ref={setNodeRef} style={style} className="relative group">
+    <div ref={setNodeRef} style={style} className={`relative group ${widthClass}`}>
       <button
         type="button"
         aria-label="Dra för att flytta"
@@ -399,6 +361,8 @@ function SortableBlock({ id, children }: { id: string; children: React.ReactNode
 }
 
 function AdminBlockBar(props: {
+  currentWidth: BlockWidth;
+  onChangeWidth: (w: BlockWidth) => void;
   onEdit: () => void;
   onDelete: () => void;
   label: string;
@@ -411,6 +375,16 @@ function AdminBlockBar(props: {
       <span className="text-[10px] uppercase tracking-[0.06em] font-semibold pr-1 opacity-80">
         {props.label}
       </span>
+      <select
+        value={props.currentWidth}
+        onChange={(e) => props.onChangeWidth(e.target.value as BlockWidth)}
+        aria-label="Bredd"
+        className="bg-transparent text-skin-cream text-[11px] font-semibold border border-white/20 rounded px-1 py-0.5 focus:outline-none"
+      >
+        {WIDTHS.map((w) => (
+          <option key={w} value={w} className="text-skin-ink">{BLOCK_WIDTH_LABEL[w]}</option>
+        ))}
+      </select>
       <IconBtn onClick={props.onEdit} label="Redigera">
         <svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 20l4-1 10-10-3-3L5 16l-1 4z" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round" />
@@ -421,25 +395,9 @@ function AdminBlockBar(props: {
   );
 }
 
-function IconBtn({
-  children,
-  onClick,
-  disabled,
-  label,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  label: string;
-}) {
+function IconBtn({ children, onClick, disabled, label }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; label: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-white/15 disabled:opacity-30 text-sm"
-    >
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-white/15 disabled:opacity-30 text-sm">
       {children}
     </button>
   );
@@ -449,11 +407,8 @@ function AddBlockRow({ onAdd }: { onAdd: (k: BlockKind) => void }) {
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
-      <div className="mt-8">
-        <button
-          onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 border-[1.5px] border-dashed border-skin-ink rounded-full text-sm font-semibold text-skin-ink"
-        >
+      <div className="mt-2">
+        <button onClick={() => setOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 border-[1.5px] border-dashed border-skin-ink rounded-full text-sm font-semibold text-skin-ink">
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
           </svg>
@@ -463,19 +418,13 @@ function AddBlockRow({ onAdd }: { onAdd: (k: BlockKind) => void }) {
     );
   }
   return (
-    <div className="mt-8 flex flex-wrap gap-2 p-3 bg-skin-cream border border-skin-border rounded-[14px]">
+    <div className="mt-2 flex flex-wrap gap-2 p-3 bg-skin-cream border border-skin-border rounded-[14px]">
       {KINDS.map((k) => (
-        <button
-          key={k}
-          onClick={() => { onAdd(k); setOpen(false); }}
-          className="px-3 py-1.5 bg-white border border-skin-border rounded-full text-[12.5px] font-semibold text-skin-ink hover:bg-skin-cream"
-        >
+        <button key={k} onClick={() => { onAdd(k); setOpen(false); }} className="px-3 py-1.5 bg-white border border-skin-border rounded-full text-[12.5px] font-semibold text-skin-ink hover:bg-skin-cream">
           + {KIND_LABEL[k]}
         </button>
       ))}
-      <button onClick={() => setOpen(false)} className="ml-auto text-[12.5px] text-skin-muted underline underline-offset-2">
-        Avbryt
-      </button>
+      <button onClick={() => setOpen(false)} className="ml-auto text-[12.5px] text-skin-muted underline underline-offset-2">Avbryt</button>
     </div>
   );
 }
@@ -496,16 +445,8 @@ interface ColumnsContainerProps {
 }
 
 function ColumnsContainer({
-  block,
-  uploadPrefix,
-  editingId,
-  setEditingId,
-  onEditWrapper,
-  onDeleteWrapper,
-  onPatchInner,
-  onCommit,
-  onAddToColumn,
-  onRemoveInner,
+  block, uploadPrefix, editingId, setEditingId, onEditWrapper, onDeleteWrapper,
+  onPatchInner, onCommit, onAddToColumn, onRemoveInner,
 }: ColumnsContainerProps) {
   const cols = block.layout === "3-col" ? 3 : 2;
   const gridCls = cols === 3 ? "mt-8 grid gap-6 md:grid-cols-3" : "mt-8 grid gap-6 md:grid-cols-2";
@@ -545,23 +486,11 @@ function ColumnsContainer({
 }
 
 function ColumnDroppable({
-  parentId,
-  colIdx,
-  blocks,
-  uploadPrefix,
-  editingId,
-  setEditingId,
-  onPatchInner,
-  onCommit,
-  onAdd,
-  onRemove,
+  parentId, colIdx, blocks, uploadPrefix, editingId, setEditingId,
+  onPatchInner, onCommit, onAdd, onRemove,
 }: {
-  parentId: string;
-  colIdx: number;
-  blocks: Block[];
-  uploadPrefix: string;
-  editingId: string | null;
-  setEditingId: (id: string | null) => void;
+  parentId: string; colIdx: number; blocks: Block[]; uploadPrefix: string;
+  editingId: string | null; setEditingId: (id: string | null) => void;
   onPatchInner: (id: string, patch: Partial<Block>) => void;
   onCommit: () => void;
   onAdd: (kind: BlockKind) => void;
@@ -579,7 +508,7 @@ function ColumnDroppable({
     >
       <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
         {blocks.map((b) => (
-          <SortableBlock key={b.id} id={b.id}>
+          <SortableBlock key={b.id} id={b.id} widthClass="">
             {editingId === b.id ? (
               <BlockForm
                 block={b}
@@ -592,6 +521,8 @@ function ColumnDroppable({
               <div className="relative group">
                 <BlockRenderer block={b} />
                 <AdminBlockBar
+                  currentWidth={b.width ?? "full"}
+                  onChangeWidth={() => { /* ingen bredd-styrning inuti kolumner */ }}
                   onEdit={() => setEditingId(b.id)}
                   onDelete={() => onRemove(b.id)}
                   label={KIND_LABEL[b.type]}
@@ -614,14 +545,12 @@ function ColumnDroppable({
 function ColumnAddButton({ onAdd }: { onAdd: (k: BlockKind) => void }) {
   const [open, setOpen] = useState(false);
   const KINDS_FOR_COL: BlockKind[] = [
-    "heading", "paragraph", "image", "gallery", "factbox", "button", "documents", "instagram",
+    "heading", "paragraph", "image", "gallery", "factbox", "button",
+    "documents", "instagram", "form", "divider",
   ];
   if (!open) {
     return (
-      <button
-        onClick={() => setOpen(true)}
-        className="mt-3 self-start inline-flex items-center gap-1.5 px-3 py-1.5 border-[1.5px] border-dashed border-skin-ink/70 rounded-full text-[11.5px] font-semibold text-skin-ink"
-      >
+      <button onClick={() => setOpen(true)} className="mt-3 self-start inline-flex items-center gap-1.5 px-3 py-1.5 border-[1.5px] border-dashed border-skin-ink/70 rounded-full text-[11.5px] font-semibold text-skin-ink">
         + Block i kolumn
       </button>
     );
@@ -629,17 +558,11 @@ function ColumnAddButton({ onAdd }: { onAdd: (k: BlockKind) => void }) {
   return (
     <div className="mt-3 flex flex-wrap gap-1.5 p-2 bg-skin-cream border border-skin-border rounded-[12px]">
       {KINDS_FOR_COL.map((k) => (
-        <button
-          key={k}
-          onClick={() => { onAdd(k); setOpen(false); }}
-          className="px-2.5 py-1 bg-white border border-skin-border rounded-full text-[11px] font-semibold text-skin-ink"
-        >
+        <button key={k} onClick={() => { onAdd(k); setOpen(false); }} className="px-2.5 py-1 bg-white border border-skin-border rounded-full text-[11px] font-semibold text-skin-ink">
           + {KIND_LABEL[k]}
         </button>
       ))}
-      <button onClick={() => setOpen(false)} className="ml-auto text-[11px] text-skin-muted underline">
-        Avbryt
-      </button>
+      <button onClick={() => setOpen(false)} className="ml-auto text-[11px] text-skin-muted underline">Avbryt</button>
     </div>
   );
 }

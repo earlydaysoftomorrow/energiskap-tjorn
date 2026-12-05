@@ -65,7 +65,7 @@ export default async function HomePage() {
         )}
 
         {page && editing ? (
-          <div className="max-w-prose mx-auto px-6 md:px-10 py-8">
+          <div className="max-w-6xl mx-auto px-5 md:px-14 py-8">
             <BlockListEditor
               rowId={page.id}
               table="pages"
@@ -77,12 +77,23 @@ export default async function HomePage() {
           </div>
         ) : page ? (
           page.blocks.filter((b) => b.id !== "hero-title" && b.id !== "hero-intro").length > 0 ? (
-            <article className="max-w-prose mx-auto px-6 md:px-10 py-8">
+            <article className="max-w-6xl mx-auto px-5 md:px-14 py-8 grid grid-cols-12 gap-x-6 gap-y-6">
               {page.blocks
                 .filter((b) => b.id !== "hero-title" && b.id !== "hero-intro")
-                .map((b) => (
-                  <BlockRenderer key={b.id} block={b} />
-                ))}
+                .map((b) => {
+                  // Räkna om CSS-klass för bredd här för att respektera inställningen
+                  const widthClass = b.width === "3/4" ? "col-span-12 md:col-span-9"
+                    : b.width === "2/3" ? "col-span-12 md:col-span-8"
+                    : b.width === "1/2" ? "col-span-12 md:col-span-6"
+                    : b.width === "1/3" ? "col-span-12 md:col-span-4"
+                    : b.width === "1/4" ? "col-span-6 md:col-span-3"
+                    : "col-span-12";
+                  return (
+                    <div key={b.id} className={widthClass}>
+                      <BlockRenderer block={b} />
+                    </div>
+                  );
+                })}
             </article>
           ) : null
         ) : null}

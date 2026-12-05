@@ -24,10 +24,6 @@ export async function SiteFooter() {
             ))}
           </div>
         )}
-        <div className="mt-8 pt-6 border-t border-skin-border text-[12px] text-skin-muted flex items-center justify-between flex-wrap gap-2">
-          <span>© {new Date().getFullYear()} {settings.siteName}</span>
-          <span>Ideell förening · Tjörns kommun</span>
-        </div>
       </div>
     </footer>
   );
