@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
 import { SiteNav } from "@/components/site/SiteNav";
+import { PageListRow } from "@/components/admin/PageListRow";
 import { createClient } from "@/lib/supabase/server";
 import { getUserWithRole, canEdit } from "@/lib/auth/getUserWithRole";
 
@@ -70,17 +71,20 @@ export default async function AdminDashboard() {
             </div>
             <ul className="divide-y divide-skin-border">
               {(pages ?? []).map((p) => (
-                <li key={p.slug} className="py-2.5 flex items-center justify-between gap-3">
-                  <Link href={`/tjorn/${p.slug}`} className="text-skin-ink font-medium no-underline hover:underline flex-1 truncate">
-                    {p.title}
-                  </Link>
-                  <span className="text-[11px] text-skin-muted">
-                    {p.visibility !== "visible" ? p.visibility : p.in_nav ? "meny" : ""}
-                  </span>
-                  <span className="text-[11px] text-skin-muted font-mono">/{p.slug}</span>
-                </li>
+                <PageListRow
+                  key={p.slug}
+                  slug={p.slug}
+                  title={p.title}
+                  visibility={p.visibility}
+                  inNav={p.in_nav ?? false}
+                />
               ))}
             </ul>
+            <p className="mt-3 text-[11.5px] text-skin-muted leading-[1.5]">
+              Klicka på <span className="font-semibold">meny</span>-knappen för att visa/dölja
+              sidan i toppmenyn. Även de prekonfigurerade sidorna (Om föreningen, Projekt, Grupper,
+              Aktiviteter) går att dölja här.
+            </p>
           </section>
 
           <section className="bg-skin-surface border border-skin-border rounded-[18px] p-5">

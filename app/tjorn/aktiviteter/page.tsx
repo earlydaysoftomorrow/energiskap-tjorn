@@ -2,7 +2,7 @@ import { BottomTools } from "@/components/site/BottomTools";
 import { AdminBar } from "@/components/site/AdminBar";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { CalendarView } from "@/components/activities/CalendarView";
+import { CalendarViewTabbed } from "@/components/activities/CalendarViewTabbed";
 import { NewActivityButton } from "@/components/activities/NewActivityButton";
 import { createClient } from "@/lib/supabase/server";
 import { getUserWithRole, canEdit } from "@/lib/auth/getUserWithRole";
@@ -68,7 +68,7 @@ export default async function AktiviteterPage() {
           {user && <NewActivityButton />}
         </div>
 
-        <CalendarView activities={rows} />
+        <CalendarViewTabbed activities={rows} />
       </main>
       <SiteFooter />
       <BottomTools />

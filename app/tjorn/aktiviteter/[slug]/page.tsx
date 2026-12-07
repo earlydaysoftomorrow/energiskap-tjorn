@@ -65,7 +65,9 @@ export default async function ActivityDetail({ params }: { params: Promise<{ slu
 
   const a = activity as ActivityRow;
   const isOwner = !!(user && a.created_by === user.id);
-  const editing = canEdit(user) || isOwner;
+  // Alla inloggade medlemmar kan redigera aktiviteter — föreningens kollektiva ansvar.
+  // canEdit/isOwner behålls för tydlighet men !!user är det som i praktiken släpper igenom.
+  const editing = !!user || canEdit(user) || isOwner;
   const visibility = parseVisibility(a.visibility);
   if (!editing && visibility !== "visible") notFound();
 
