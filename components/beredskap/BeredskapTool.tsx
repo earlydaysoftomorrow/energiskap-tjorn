@@ -814,7 +814,7 @@ function ConsumptionZone({
             onDelete={() => onDeleteRoom(room.id)}
             onDropItem={(data) => {
               if (data.moveUid) onMoveItem(data.moveUid, room.id);
-              else if (data.cat === "loads") onAddItem("loads", data.catId, "consumptionZone", room.id);
+              else if (data.cat === "loads" && data.catId) onAddItem("loads", data.catId, "consumptionZone", room.id);
             }}
             onRemoveItem={onRemove}
             onToggleEnabled={onToggleEnabled}
