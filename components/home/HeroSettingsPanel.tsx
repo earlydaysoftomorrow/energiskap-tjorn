@@ -170,27 +170,40 @@ export function HeroSettingsPanel({
           <Slider label="Ram" value={box.border_width} min={0} max={6} onChange={(v) => {
             const next = { ...box, border_width: v }; setBox(next); void save({ hero_box: next });
           }} />
-          <Slider
-            label="Opacitet"
-            value={Math.round(box.background_opacity * 100)}
-            min={0}
-            max={100}
+          <ToggleRow
+            label="Ingen bakgrund (bara text ovanpå bild)"
+            value={box.background_opacity === 0}
             onChange={(v) => {
-              const next = { ...box, background_opacity: v / 100 }; setBox(next); void save({ hero_box: next });
+              const next = { ...box, background_opacity: v ? 0 : 1 };
+              setBox(next);
+              void save({ hero_box: next });
             }}
-            suffix="%"
           />
 
-          <div className="mt-3">
-            <ColorPicker
-              label="Bakgrundsfärg"
-              value={box.background_color}
-              onChange={(c) => {
-                const next = { ...box, background_color: c ?? "#F5EEE0" }; setBox(next); void save({ hero_box: next });
-              }}
-              allowClear={false}
-            />
-          </div>
+          {box.background_opacity > 0 && (
+            <>
+              <Slider
+                label="Opacitet"
+                value={Math.round(box.background_opacity * 100)}
+                min={5}
+                max={100}
+                onChange={(v) => {
+                  const next = { ...box, background_opacity: v / 100 }; setBox(next); void save({ hero_box: next });
+                }}
+                suffix="%"
+              />
+              <div className="mt-3">
+                <ColorPicker
+                  label="Bakgrundsfärg"
+                  value={box.background_color}
+                  onChange={(c) => {
+                    const next = { ...box, background_color: c ?? "#F5EEE0" }; setBox(next); void save({ hero_box: next });
+                  }}
+                  allowClear={false}
+                />
+              </div>
+            </>
+          )}
           <div className="mt-2">
             <ColorPicker
               label="Textfärg"

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { transformedUrl, publicUrl } from "@/lib/media/storage";
 import type { Block, ColumnsBlock, DocumentsBlock, InstagramBlock, DividerBlock, FormBlock } from "@/lib/cms/blocks";
+import { stripTagsServerSide } from "@/lib/cms/sanitizeHtml";
 import { FormBlockRenderer } from "./forms/FormBlockRenderer";
 
 interface Props {
@@ -18,21 +19,24 @@ export function BlockRenderer({ block: b }: Props) {
   if (b.type === "heading") {
     const cls =
       b.level === 1
-        ? "font-serif font-semibold text-skin-ink mt-10 first:mt-0 -tracking-[0.5px] leading-[1.1]"
+        ? "font-serif font-semibold text-skin-ink mt-10 first:mt-0 -tracking-[0.5px] leading-[1.1] [&_a]:underline [&_a]:text-skin-sea"
         : b.level === 2
-          ? "font-serif font-semibold text-skin-ink mt-10 leading-[1.2]"
-          : "font-serif font-semibold text-skin-ink mt-8 leading-[1.25]";
+          ? "font-serif font-semibold text-skin-ink mt-10 leading-[1.2] [&_a]:underline [&_a]:text-skin-sea"
+          : "font-serif font-semibold text-skin-ink mt-8 leading-[1.25] [&_a]:underline [&_a]:text-skin-sea";
     const style = textStyle(b);
-    if (b.level === 1) return <h1 className={cls} style={style}>{b.text}</h1>;
-    if (b.level === 2) return <h2 className={cls} style={style}>{b.text}</h2>;
-    return <h3 className={cls} style={style}>{b.text}</h3>;
+    const html = stripTagsServerSide(b.text);
+    if (b.level === 1) return <h1 className={cls} style={style} dangerouslySetInnerHTML={{ __html: html }} />;
+    if (b.level === 2) return <h2 className={cls} style={style} dangerouslySetInnerHTML={{ __html: html }} />;
+    return <h3 className={cls} style={style} dangerouslySetInnerHTML={{ __html: html }} />;
   }
 
   if (b.type === "paragraph") {
     return (
-      <p className="mt-4 leading-[1.6] text-skin-ink" style={textStyle(b)}>
-        {b.text}
-      </p>
+      <p
+        className="mt-4 leading-[1.6] text-skin-ink [&_a]:underline [&_a]:text-skin-sea"
+        style={textStyle(b)}
+        dangerouslySetInnerHTML={{ __html: stripTagsServerSide(b.text) }}
+      />
     );
   }
 

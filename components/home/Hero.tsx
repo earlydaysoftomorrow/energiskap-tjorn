@@ -2,6 +2,7 @@ import { HeroBackground } from "./HeroBackground";
 import { HeroOverlay } from "./HeroOverlay";
 import { HeroBox } from "./HeroBox";
 import { HeroSettingsPanel } from "./HeroSettingsPanel";
+import { HeroCTAs } from "./HeroCTAs";
 import { EditableText } from "@/components/cms/EditableText";
 import {
   findBlock,
@@ -65,18 +66,12 @@ export function Hero({
         as="p"
         className="mt-2.5 md:mt-4 text-[13.5px] md:text-[16px] leading-[1.5] opacity-90 max-w-[430px]"
       />
-      <div className="mt-4 hidden md:flex items-center gap-3">
-        <a href="/bli-medlem" className="site-btn">
-          Bli medlem
-        </a>
-        <a
-          href="/tjorn/om-foreningen"
-          className="text-[14px] font-semibold no-underline"
-          style={{ color: heroBox.text_color }}
-        >
-          Läs om föreningen →
-        </a>
-      </div>
+      <HeroCTAs
+        pageId={pageId}
+        allBlocks={blocks}
+        canEdit={canEdit}
+        textColor={heroBox.text_color}
+      />
     </>
   );
 

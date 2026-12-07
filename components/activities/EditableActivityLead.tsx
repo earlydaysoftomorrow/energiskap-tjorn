@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { sanitizeInlineHtml, stripTagsServerSide } from "@/lib/cms/sanitizeHtml";
 
 interface Props {
   activityId: string;
@@ -12,35 +13,79 @@ interface Props {
   className?: string;
 }
 
+/**
+ * Inline-redigering av aktivitets-lead eller beskrivning med rich-text toolbar
+ * (B/I/U/länk). Backward-compat: plain-text med \n hanteras via konvertering.
+ */
 export function EditableActivityLead({
-  activityId,
-  field,
-  initial,
-  canEdit,
-  placeholder,
-  className,
+  activityId, field, initial, canEdit, placeholder, className,
 }: Props) {
   const ref = useRef<HTMLParagraphElement | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [showLinkInput, setShowLinkInput] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const savedRangeRef = useRef<Range | null>(null);
 
   useEffect(() => {
-    if (ref.current) ref.current.textContent = initial;
+    if (!ref.current) return;
+    ref.current.innerHTML = toHtml(initial);
   }, [initial]);
 
   if (!canEdit) {
     if (!initial) return null;
-    return <p className={className}>{initial}</p>;
+    const isPlain = !/[<>]/.test(initial);
+    return (
+      <p
+        className={`${className ?? ""} ${isPlain ? "whitespace-pre-wrap" : "[&_a]:underline [&_a]:text-skin-sea"}`}
+        dangerouslySetInnerHTML={{ __html: isPlain ? escapeHtml(initial) : stripTagsServerSide(initial) }}
+      />
+    );
   }
 
   async function save() {
     if (!ref.current || !dirty) return;
-    const text = (ref.current.textContent ?? "").trim();
+    const html = sanitizeInlineHtml(ref.current.innerHTML).trim();
     setSaving(true);
     const supabase = createClient();
-    await supabase.from("activities").update({ [field]: text }).eq("id", activityId);
+    await supabase.from("activities").update({ [field]: html }).eq("id", activityId);
     setSaving(false);
     setDirty(false);
+  }
+
+  function rememberSelection() {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && ref.current?.contains(sel.anchorNode)) {
+      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+    }
+  }
+  function restoreSelection() {
+    const sel = window.getSelection();
+    if (!sel || !savedRangeRef.current) return;
+    sel.removeAllRanges();
+    sel.addRange(savedRangeRef.current);
+  }
+  function exec(cmd: "bold" | "italic" | "underline") {
+    restoreSelection();
+    document.execCommand(cmd, false);
+    setDirty(true);
+    ref.current?.focus();
+  }
+  function applyLink(url: string) {
+    const trimmed = url.trim();
+    setShowLinkInput(false);
+    if (!trimmed) return;
+    restoreSelection();
+    document.execCommand("createLink", false, trimmed);
+    setDirty(true);
+    ref.current?.focus();
+  }
+  function removeLink() {
+    restoreSelection();
+    document.execCommand("unlink", false);
+    setDirty(true);
+    ref.current?.focus();
   }
 
   return (
@@ -51,9 +96,50 @@ export function EditableActivityLead({
         suppressContentEditableWarning
         data-placeholder={placeholder}
         onInput={() => setDirty(true)}
-        onBlur={() => void save()}
-        className={`${className ?? ""} focus:outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-skin-muted empty:before:italic`}
+        onFocus={() => setFocused(true)}
+        onMouseUp={rememberSelection}
+        onKeyUp={rememberSelection}
+        onBlur={(e) => {
+          void save();
+          const next = (e as unknown as FocusEvent).relatedTarget as HTMLElement | null;
+          if (!next || !next.closest("[data-rt-toolbar]")) {
+            setFocused(false);
+            setShowLinkInput(false);
+          }
+        }}
+        className={`${className ?? ""} focus:outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-skin-muted empty:before:italic [&_a]:underline [&_a]:text-skin-sea`}
       />
+      {focused && (
+        <div
+          data-rt-toolbar="true"
+          className="absolute -top-11 left-0 z-20 bg-skin-ink text-skin-cream rounded-full px-2 py-1 shadow-lg flex items-center gap-0.5"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <TBtn label="Fetstil" onClick={() => exec("bold")}><b>B</b></TBtn>
+          <TBtn label="Kursiv" onClick={() => exec("italic")}><i>I</i></TBtn>
+          <TBtn label="Understrykning" onClick={() => exec("underline")}><u>U</u></TBtn>
+          <TBtn label="Länk" onClick={() => { rememberSelection(); setLinkUrl("https://"); setShowLinkInput(true); }}>🔗</TBtn>
+          <TBtn label="Ta bort länk" onClick={removeLink}>⨯</TBtn>
+          {showLinkInput && (
+            <div className="absolute top-full left-0 mt-2 bg-skin-ink text-skin-cream rounded-[12px] p-2 shadow-lg flex items-center gap-1">
+              <input
+                type="text"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") { e.preventDefault(); applyLink(linkUrl); }
+                  if (e.key === "Escape") { e.preventDefault(); setShowLinkInput(false); }
+                }}
+                placeholder="https://… eller /sökväg"
+                autoFocus
+                className="px-2 py-1 rounded bg-skin-cream text-skin-ink text-sm w-64 outline-none"
+              />
+              <button type="button" onClick={() => applyLink(linkUrl)}
+                className="px-2.5 py-1 bg-skin-accent text-skin-ink rounded text-sm font-semibold">OK</button>
+            </div>
+          )}
+        </div>
+      )}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute -right-2 -top-2 w-5 h-5 rounded-full bg-skin-accent border-[1.5px] border-skin-ink opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 transition flex items-center justify-center"
@@ -68,4 +154,29 @@ export function EditableActivityLead({
       </span>
     </div>
   );
+}
+
+function TBtn({ children, onClick, label }: { children: React.ReactNode; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClick}
+      className="min-w-[26px] h-6 px-1.5 rounded-full hover:bg-skin-cream hover:text-skin-ink transition text-sm font-serif"
+    >
+      {children}
+    </button>
+  );
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function toHtml(raw: string): string {
+  if (!raw) return "";
+  if (/[<>]/.test(raw)) return raw;
+  return escapeHtml(raw).replace(/\n/g, "<br>");
 }

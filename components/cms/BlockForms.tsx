@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { RichTextInput } from "./RichTextInput";
 import {
   newId,
   type Block,
@@ -102,11 +103,12 @@ export function BlockForm({ block, uploadPrefix, onChange, onSave, onCancel }: P
 function HeadingForm({ block, onChange }: { block: HeadingBlock; onChange: (p: Partial<HeadingBlock>) => void }) {
   return (
     <div className="flex flex-col gap-3">
-      <input
-        type="text"
+      <RichTextInput
         value={block.text}
-        onChange={(e) => onChange({ text: e.target.value })}
-        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white font-serif text-[22px]"
+        onChange={(t) => onChange({ text: t })}
+        variant="input"
+        singleLine
+        placeholder="Rubrik …"
       />
       <div className="flex items-center gap-3 flex-wrap">
         <label className="text-[11px] font-semibold text-skin-ink flex items-center gap-2">
@@ -130,11 +132,10 @@ function HeadingForm({ block, onChange }: { block: HeadingBlock; onChange: (p: P
 function ParagraphForm({ block, onChange }: { block: ParagraphBlock; onChange: (p: Partial<ParagraphBlock>) => void }) {
   return (
     <div className="flex flex-col gap-3">
-      <textarea
+      <RichTextInput
         value={block.text}
-        onChange={(e) => onChange({ text: e.target.value })}
-        rows={6}
-        className="w-full px-3 py-2.5 rounded-xl border border-skin-border bg-white text-[17px] leading-[1.6] resize-y"
+        onChange={(t) => onChange({ text: t })}
+        placeholder="Skriv något …"
       />
       <ColorPicker value={block.color} onChange={(c) => onChange({ color: c })} label="Textfärg" />
     </div>

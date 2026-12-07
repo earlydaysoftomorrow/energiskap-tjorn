@@ -32,7 +32,10 @@ export function HeroBox({
 }) {
   const place = placement(box.position);
 
-  // Apply offsets as margin from the chosen edge.
+  // Ingen-bakgrund-läget: opacity exakt 0 betyder "ren text ovanpå bilden",
+  // utan bakgrundsfärg, utan skugga, utan suddig glas-effekt.
+  const noBackground = box.background_opacity === 0;
+
   const style: CSSProperties = {
     position: "absolute",
     ...place,
@@ -42,15 +45,24 @@ export function HeroBox({
     marginBottom: box.position.startsWith("bottom") ? box.offset_y : undefined,
     maxWidth: box.max_width,
     width: `calc(100% - ${Math.max(box.offset_x * 2, 40)}px)`,
-    background: hexWithOpacity(box.background_color, box.background_opacity),
     color: box.text_color,
-    border: box.border_width > 0 ? `${box.border_width}px solid ${box.text_color}` : undefined,
-    borderRadius: box.border_radius,
-    padding: "20px 24px",
-    boxShadow: "0 12px 40px rgba(20,32,40,0.18)",
-    backdropFilter: box.background_opacity < 1 ? "blur(6px)" : undefined,
+    padding: noBackground ? "20px 24px" : "20px 24px",
     zIndex: 10,
   };
+
+  if (!noBackground) {
+    style.background = hexWithOpacity(box.background_color, box.background_opacity);
+    style.border = box.border_width > 0 ? `${box.border_width}px solid ${box.text_color}` : undefined;
+    style.borderRadius = box.border_radius;
+    style.boxShadow = "0 12px 40px rgba(20,32,40,0.18)";
+    // Suddig glass-effekt endast vid transparent bakgrund med opacity > 0.
+    style.backdropFilter = box.background_opacity < 1 ? "blur(6px)" : undefined;
+    // Textskugga läggs på för att hålla kontrast när rutan är semi-transparent.
+  } else {
+    // Utan bakgrund — lägg på en mjuk text-skugga så texten står kvar
+    // över ljusa partier av bilden.
+    style.textShadow = "0 2px 6px rgba(0,0,0,0.35)";
+  }
 
   return <div style={style}>{children}</div>;
 }

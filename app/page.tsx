@@ -69,16 +69,16 @@ export default async function HomePage() {
               rowId={page.id}
               table="pages"
               column="blocks"
-              initial={page.blocks.filter((b) => b.id !== "hero-title" && b.id !== "hero-intro")}
+              initial={page.blocks.filter((b) => b.id !== "hero-title" && b.id !== "hero-intro" && !/^hero-cta-/.test(b.id))}
               canEdit
               uploadPrefix={`hem/block`}
             />
           </div>
         ) : page ? (
-          page.blocks.filter((b) => b.id !== "hero-title" && b.id !== "hero-intro").length > 0 ? (
+          page.blocks.filter((b) => b.id !== "hero-title" && b.id !== "hero-intro" && !/^hero-cta-/.test(b.id)).length > 0 ? (
             <article className="max-w-6xl mx-auto px-5 md:px-14 py-8 grid grid-cols-12 gap-x-6 gap-y-6">
               {page.blocks
-                .filter((b) => b.id !== "hero-title" && b.id !== "hero-intro")
+                .filter((b) => b.id !== "hero-title" && b.id !== "hero-intro" && !/^hero-cta-/.test(b.id))
                 .map((b) => {
                   // Räkna om CSS-klass för bredd här för att respektera inställningen
                   const widthClass = b.width === "3/4" ? "col-span-12 md:col-span-9"

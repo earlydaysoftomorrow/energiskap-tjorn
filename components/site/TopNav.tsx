@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "./LogoMark";
 import { ComposeButton } from "@/components/posts/ComposeButton";
+import { NewPageButton } from "./NewPageButton";
 
 export const TOOL_LINKS = [
   { href: "/beredskap",   label: "Beredskaps­analys", blurb: "Hur rustat är ditt hushåll?", status: "live" as const },
@@ -84,6 +85,7 @@ export function TopNav({
           </span>
         </Link>
         <div className="flex items-center gap-2">
+          {signedIn && <NewPageButton compact />}
           {signedIn && <ComposeButton compact />}
           <button aria-label="Meny" className="w-10 h-10 rounded-full bg-white/65 backdrop-blur flex items-center justify-center">
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -212,6 +214,7 @@ export function TopNav({
         </nav>
 
         <div className="flex items-center gap-2.5">
+          {signedIn && <NewPageButton />}
           {signedIn && <ComposeButton />}
           {isAdmin && (
             <Link
