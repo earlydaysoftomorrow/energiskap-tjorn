@@ -69,7 +69,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Analysen är för stor." }, { status: 413 });
   }
 
-  const admin = getAdmin();
+  let admin;
+  try {
+    admin = getAdmin();
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return NextResponse.json({ error: `Konfigurationsfel: ${msg}` }, { status: 500 });
+  }
 
   // ─ Update existing ─
   if (slug && edit_token) {
@@ -79,7 +85,8 @@ export async function POST(req: Request) {
       .eq("slug", slug)
       .maybeSingle();
     if (selErr) {
-      return NextResponse.json({ error: "Databasfel." }, { status: 500 });
+      console.error("[beredskap/save] select error:", selErr);
+      return NextResponse.json({ error: `Databasfel: ${selErr.message}` }, { status: 500 });
     }
     if (!existing) {
       return NextResponse.json({ error: "Hittar inte analysen." }, { status: 404 });
@@ -92,7 +99,8 @@ export async function POST(req: Request) {
       .update({ name, state, updated_at: new Date().toISOString() })
       .eq("slug", slug);
     if (upErr) {
-      return NextResponse.json({ error: "Kunde inte uppdatera." }, { status: 500 });
+      console.error("[beredskap/save] update error:", upErr);
+      return NextResponse.json({ error: `Kunde inte uppdatera: ${upErr.message}` }, { status: 500 });
     }
     return NextResponse.json({ slug, edit_token });
   }
@@ -100,11 +108,17 @@ export async function POST(req: Request) {
   // ─ Create new ─
   let newSlug = genSlug();
   for (let attempts = 0; attempts < 5; attempts++) {
-    const { data } = await admin
+    const { data, error: slugErr } = await admin
       .from("analyser")
       .select("slug")
       .eq("slug", newSlug)
       .maybeSingle();
+    if (slugErr) {
+      console.error("[beredskap/save] slug-check error:", slugErr);
+      return NextResponse.json({
+        error: `Kunde inte nå databasen: ${slugErr.message}${slugErr.hint ? ` (${slugErr.hint})` : ""}`,
+      }, { status: 500 });
+    }
     if (!data) break;
     newSlug = genSlug();
   }
@@ -113,7 +127,10 @@ export async function POST(req: Request) {
     .from("analyser")
     .insert({ slug: newSlug, name, state, edit_token: newToken });
   if (insErr) {
-    return NextResponse.json({ error: "Kunde inte skapa analysen." }, { status: 500 });
+    console.error("[beredskap/save] insert error:", insErr);
+    return NextResponse.json({
+      error: `Kunde inte skapa analysen: ${insErr.message}${insErr.hint ? ` (${insErr.hint})` : ""}${insErr.details ? ` [${insErr.details}]` : ""}`,
+    }, { status: 500 });
   }
 
   return NextResponse.json({ slug: newSlug, edit_token: newToken });
