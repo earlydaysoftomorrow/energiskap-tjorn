@@ -78,7 +78,7 @@ export function HeroSettingsPanel({
   }
 
   return (
-    <div className="absolute top-24 md:top-28 right-4 z-50 w-80 max-h-[70vh] overflow-y-auto bg-skin-cream border-2 border-skin-ink rounded-[18px] p-5 shadow-2xl">
+    <div className="fixed top-28 md:top-32 right-4 z-50 w-80 max-h-[calc(100vh-10rem)] overflow-y-auto bg-skin-cream border-2 border-skin-ink rounded-[18px] p-5 shadow-2xl">
       <div className="flex items-center justify-between mb-3">
         <div className="font-serif text-lg font-semibold text-skin-ink">Hero-inställningar</div>
         <button

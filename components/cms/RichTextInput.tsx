@@ -49,7 +49,76 @@ export function RichTextInput({
     if (!sel || !savedRangeRef.current) return;
     sel.removeAllRanges();
     sel.addRange(savedRangeRef.current);
+    // Normalisera: om startContainer eller endContainer är själva
+    // contentEditable-elementet (istället för en text-nod), flytta
+    // positionen in i närmaste text-nod. Annars kan execCommand("bold")
+    // misslyckas när markeringen startar på position 0.
+    normalizeRangeToTextNodes();
   }
+  function normalizeRangeToTextNodes() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || !ref.current) return;
+    const range = sel.getRangeAt(0);
+    const root = ref.current;
+
+    function firstTextNode(node: Node): Text | null {
+      if (node.nodeType === Node.TEXT_NODE) return node as Text;
+      for (let i = 0; i < node.childNodes.length; i++) {
+        const t = firstTextNode(node.childNodes[i]);
+        if (t) return t;
+      }
+      return null;
+    }
+    function lastTextNode(node: Node): Text | null {
+      if (node.nodeType === Node.TEXT_NODE) return node as Text;
+      for (let i = node.childNodes.length - 1; i >= 0; i--) {
+        const t = lastTextNode(node.childNodes[i]);
+        if (t) return t;
+      }
+      return null;
+    }
+
+    let changed = false;
+    if (range.startContainer === root) {
+      const target = range.startOffset === 0 ? firstTextNode(root)
+        : (root.childNodes[Math.max(0, range.startOffset - 1)]
+            ? lastTextNode(root.childNodes[range.startOffset - 1])
+            : null);
+      if (target) {
+        range.setStart(target, range.startOffset === 0 ? 0 : target.length);
+        changed = true;
+      }
+    }
+    if (range.endContainer === root) {
+      const target = range.endOffset === 0 ? firstTextNode(root)
+        : (root.childNodes[Math.max(0, range.endOffset - 1)]
+            ? lastTextNode(root.childNodes[range.endOffset - 1])
+            : null);
+      if (target) {
+        range.setEnd(target, range.endOffset === 0 ? 0 : target.length);
+        changed = true;
+      }
+    }
+    if (changed) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }
+
+  // Lyssna på globala selection-ändringar medan vi är fokuserade —
+  // mer robust än mouseUp/keyUp eftersom det fångar även touch-dragningar
+  // och programmatiska selection-ändringar.
+  useEffect(() => {
+    if (!focused) return;
+    function onSelChange() {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && ref.current?.contains(sel.anchorNode)) {
+        savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+      }
+    }
+    document.addEventListener("selectionchange", onSelChange);
+    return () => document.removeEventListener("selectionchange", onSelChange);
+  }, [focused]);
 
   function commit() {
     if (!ref.current) return;

@@ -65,7 +65,70 @@ export function EditableActivityLead({
     if (!sel || !savedRangeRef.current) return;
     sel.removeAllRanges();
     sel.addRange(savedRangeRef.current);
+    // Normalisera: om startContainer är själva <p>-elementet,
+    // flytta in i en text-nod så execCommand inte misslyckas.
+    normalizeRange();
   }
+  function normalizeRange() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || !ref.current) return;
+    const range = sel.getRangeAt(0);
+    const root = ref.current;
+
+    function firstText(node: Node): Text | null {
+      if (node.nodeType === Node.TEXT_NODE) return node as Text;
+      for (let i = 0; i < node.childNodes.length; i++) {
+        const t = firstText(node.childNodes[i]);
+        if (t) return t;
+      }
+      return null;
+    }
+    function lastText(node: Node): Text | null {
+      if (node.nodeType === Node.TEXT_NODE) return node as Text;
+      for (let i = node.childNodes.length - 1; i >= 0; i--) {
+        const t = lastText(node.childNodes[i]);
+        if (t) return t;
+      }
+      return null;
+    }
+
+    let changed = false;
+    if (range.startContainer === root) {
+      const target = range.startOffset === 0
+        ? firstText(root)
+        : lastText(root.childNodes[range.startOffset - 1]);
+      if (target) {
+        range.setStart(target, range.startOffset === 0 ? 0 : target.length);
+        changed = true;
+      }
+    }
+    if (range.endContainer === root) {
+      const target = range.endOffset === 0
+        ? firstText(root)
+        : lastText(root.childNodes[range.endOffset - 1]);
+      if (target) {
+        range.setEnd(target, range.endOffset === 0 ? 0 : target.length);
+        changed = true;
+      }
+    }
+    if (changed) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }
+
+  // Global selection-change lyssnare för robusthet.
+  useEffect(() => {
+    if (!focused) return;
+    function onSelChange() {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && ref.current?.contains(sel.anchorNode)) {
+        savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+      }
+    }
+    document.addEventListener("selectionchange", onSelChange);
+    return () => document.removeEventListener("selectionchange", onSelChange);
+  }, [focused]);
   function exec(cmd: "bold" | "italic" | "underline") {
     restoreSelection();
     document.execCommand(cmd, false);

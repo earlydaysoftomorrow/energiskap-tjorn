@@ -85,11 +85,16 @@ export function EditableText({
       return;
     }
     setSaving(true);
-    const next: Block[] = allBlocks.map((b) =>
-      b.id === block.id && (b.type === "heading" || b.type === "paragraph")
-        ? { ...b, text: newHtml }
-        : b,
-    );
+    // Om blocket inte redan finns i allBlocks (t.ex. default hero-title/intro
+    // som bara existerar i Hero.tsx tills första editeringen), appenda det.
+    const exists = allBlocks.some((b) => b.id === block.id);
+    const next: Block[] = exists
+      ? allBlocks.map((b) =>
+          b.id === block.id && (b.type === "heading" || b.type === "paragraph")
+            ? { ...b, text: newHtml }
+            : b,
+        )
+      : [...allBlocks, { ...block, text: newHtml }];
     await saveBlocks(next);
     setSaving(false);
     setDirty(false);
@@ -97,17 +102,20 @@ export function EditableText({
 
   async function saveColor(next: string | undefined) {
     setColor(next);
-    const nextBlocks: Block[] = allBlocks.map((b) =>
-      b.id === block.id && (b.type === "heading" || b.type === "paragraph")
-        ? { ...b, color: next }
-        : b,
-    );
+    const exists = allBlocks.some((b) => b.id === block.id);
+    const nextBlocks: Block[] = exists
+      ? allBlocks.map((b) =>
+          b.id === block.id && (b.type === "heading" || b.type === "paragraph")
+            ? { ...b, color: next }
+            : b,
+        )
+      : [...allBlocks, { ...block, color: next }];
     await saveBlocks(nextBlocks);
   }
 
   function rememberSelection() {
     const sel = window.getSelection();
-    if (sel && sel.rangeCount > 0) {
+    if (sel && sel.rangeCount > 0 && ref.current?.contains(sel.anchorNode)) {
       savedRangeRef.current = sel.getRangeAt(0).cloneRange();
     }
   }
@@ -117,7 +125,71 @@ export function EditableText({
     if (!sel || !savedRangeRef.current) return;
     sel.removeAllRanges();
     sel.addRange(savedRangeRef.current);
+    normalizeRangeToTextNodes();
   }
+
+  function normalizeRangeToTextNodes() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || !ref.current) return;
+    const range = sel.getRangeAt(0);
+    const root = ref.current as unknown as Element;
+
+    function firstTextNode(node: Node): Text | null {
+      if (node.nodeType === Node.TEXT_NODE) return node as Text;
+      for (let i = 0; i < node.childNodes.length; i++) {
+        const t = firstTextNode(node.childNodes[i]);
+        if (t) return t;
+      }
+      return null;
+    }
+    function lastTextNode(node: Node): Text | null {
+      if (node.nodeType === Node.TEXT_NODE) return node as Text;
+      for (let i = node.childNodes.length - 1; i >= 0; i--) {
+        const t = lastTextNode(node.childNodes[i]);
+        if (t) return t;
+      }
+      return null;
+    }
+
+    let changed = false;
+    if (range.startContainer === root) {
+      const target = range.startOffset === 0 ? firstTextNode(root)
+        : (root.childNodes[Math.max(0, range.startOffset - 1)]
+            ? lastTextNode(root.childNodes[range.startOffset - 1])
+            : null);
+      if (target) {
+        range.setStart(target, range.startOffset === 0 ? 0 : target.length);
+        changed = true;
+      }
+    }
+    if (range.endContainer === root) {
+      const target = range.endOffset === 0 ? firstTextNode(root)
+        : (root.childNodes[Math.max(0, range.endOffset - 1)]
+            ? lastTextNode(root.childNodes[range.endOffset - 1])
+            : null);
+      if (target) {
+        range.setEnd(target, range.endOffset === 0 ? 0 : target.length);
+        changed = true;
+      }
+    }
+    if (changed) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }
+
+  // Lyssna globalt medan vi är fokuserade — robustare än mouseUp/keyUp.
+  useEffect(() => {
+    if (!showToolbar) return;
+    function onSelChange() {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && ref.current?.contains(sel.anchorNode)) {
+        savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+      }
+    }
+    document.addEventListener("selectionchange", onSelChange);
+    return () => document.removeEventListener("selectionchange", onSelChange);
+  }, [showToolbar]);
 
   function exec(command: "bold" | "italic" | "underline") {
     restoreSelection();
