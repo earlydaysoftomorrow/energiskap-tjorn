@@ -50,13 +50,15 @@ begin
         'id', 'hero-cta-1-seed',
         'type', 'button',
         'text', 'Bli medlem',
-        'href', '/bli-medlem'
+        'href', '/bli-medlem',
+        'variant', 'primary'
       ),
       jsonb_build_object(
         'id', 'hero-cta-2-seed',
         'type', 'button',
         'text', 'Läs om föreningen →',
-        'href', '/tjorn/om-foreningen'
+        'href', '/tjorn/om-foreningen',
+        'variant', 'secondary'
       )
     );
 

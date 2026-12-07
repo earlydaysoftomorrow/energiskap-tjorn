@@ -56,6 +56,7 @@ export function HeroCTAs({ pageId, allBlocks, canEdit, textColor }: Props) {
       type: "button",
       text: isPrimary ? "Bli medlem" : "Läs mer →",
       href: isPrimary ? "/bli-medlem" : "/",
+      variant: isPrimary ? "primary" : "secondary",
     };
     void saveBlocks([...allBlocks, newBlock]);
   }
