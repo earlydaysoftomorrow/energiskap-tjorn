@@ -6,6 +6,7 @@
  * sparad analys via `initialAnalysis` eller starta på default-demo.
  */
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DAYLIGHT, DEFAULT_OPEN_GROUPS, DEFAULT_ROOMS, DEFAULT_ROOM_ID,
@@ -319,7 +320,9 @@ export function BeredskapTool({ initialAnalysis }: Props) {
       {/* HEADER */}
       <header className={styles.header}>
         <div className={styles.headerLeft}>
-          <div className={styles.brand}>Energiskap Tjörn · Verktyg</div>
+          <Link href="/" className={styles.brand} style={{ textDecoration: "none", display: "inline-block" }}>
+            ← Energiskap Tjörn · Verktyg
+          </Link>
           <h1>Beredskaps- & Off-grid-analys</h1>
           <p>
             Bygg ihop ditt energisystem genom att dra energikällor åt vänster och förbrukare åt höger.

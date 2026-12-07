@@ -32,5 +32,6 @@ create policy "analyser_insert_public" on energiskap_tjorn.analyser
 -- these go through the server-side API route which uses the service role
 -- key and validates edit_token before mutating.
 
+grant usage on schema energiskap_tjorn to anon, authenticated, service_role;
 grant select, insert on energiskap_tjorn.analyser to anon, authenticated;
-grant usage on schema energiskap_tjorn to anon, authenticated;
+grant select, insert, update, delete on energiskap_tjorn.analyser to service_role;

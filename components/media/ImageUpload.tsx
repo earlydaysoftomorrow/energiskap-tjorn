@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { compressToJpg } from "@/lib/media/compressImage";
+import { compressImage } from "@/lib/media/compressImage";
 import { STORAGE_BUCKET } from "@/lib/media/storage";
 
 interface Props {
@@ -22,14 +22,14 @@ export function ImageUpload({ pathPrefix, label = "Byt bild", onUploaded, compac
     setBusy(true);
     setError(null);
     try {
-      const blob = await compressToJpg(file, { maxSide: 2200, quality: 0.84 });
-      const key = `${pathPrefix}/${Date.now()}.jpg`;
+      const { blob, extension, contentType } = await compressImage(file, { maxSide: 2200, quality: 0.84 });
+      const key = `${pathPrefix}/${Date.now()}.${extension}`;
 
       const supabase = createClient();
       const { error: uploadError } = await supabase.storage
         .from(STORAGE_BUCKET)
         .upload(key, blob, {
-          contentType: "image/jpeg",
+          contentType,
           upsert: true,
         });
 

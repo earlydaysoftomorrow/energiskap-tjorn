@@ -33,13 +33,13 @@ export default async function HomePage() {
     <div style={bg ? { background: bg } : undefined}>
       {editing && user && <AdminBar displayName={user.displayName} />}
       <main>
+        <SiteNav
+          variant="solid"
+          showDesktopTools
+          signedIn={!!user}
+          isAdmin={user?.role === "admin"}
+        />
         <div className="relative">
-          <SiteNav
-            variant="transparent"
-            showDesktopTools
-            signedIn={!!user}
-            isAdmin={user?.role === "admin"}
-          />
           <Hero
             pageId={page?.id ?? ""}
             blocks={page?.blocks ?? []}

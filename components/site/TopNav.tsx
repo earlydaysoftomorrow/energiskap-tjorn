@@ -7,9 +7,8 @@ import { LogoMark } from "./LogoMark";
 import { ComposeButton } from "@/components/posts/ComposeButton";
 
 export const TOOL_LINKS = [
-  { href: "/beredskap", label: "Beredskaps­analys", blurb: "Hur rustat är ditt hushåll?" },
-  { href: "/energikarta", label: "Tjörns energi­karta", blurb: "Solceller, vindkraft, värme — var finns vad?" },
-  { href: "/butik", label: "Butik", blurb: "Beredskapsprylar och lokala produkter" },
+  { href: "/beredskap",   label: "Beredskaps­analys", blurb: "Hur rustat är ditt hushåll?", status: "live" as const },
+  { href: "/energikarta", label: "Tjörns energi­karta", blurb: "Solceller, vindkraft, värme — var finns vad?", status: "soon" as const },
 ];
 
 function isActive(pathname: string | null, href: string): boolean {
@@ -160,24 +159,51 @@ export function TopNav({
                     onMouseLeave={scheduleClose}
                     className="absolute top-full right-0 mt-3 w-[360px] bg-white border border-skin-border rounded-[18px] p-2 shadow-[0_20px_40px_rgba(20,32,40,0.14)] z-30"
                   >
-                    {TOOL_LINKS.map((t) => (
-                      <Link
-                        key={t.href}
-                        href={t.href}
-                        role="menuitem"
-                        className="flex items-start gap-3 p-3 rounded-[12px] no-underline hover:bg-skin-cream"
-                      >
-                        <div className="w-9 h-9 rounded-[10px] bg-skin-ink flex items-center justify-center flex-shrink-0">
-                          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 2L4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4z" stroke="#E8A33D" strokeWidth="1.6" fill="none" strokeLinejoin="round" />
-                          </svg>
-                        </div>
-                        <div>
-                          <div className="text-[13.5px] font-semibold text-skin-ink">{t.label}</div>
-                          <div className="text-[11.5px] text-skin-muted mt-0.5 leading-[1.4]">{t.blurb}</div>
-                        </div>
-                      </Link>
-                    ))}
+                    {TOOL_LINKS.map((t) => {
+                      const isSoon = t.status === "soon";
+                      const inner = (
+                        <>
+                          <div className={`w-9 h-9 rounded-[10px] bg-skin-ink flex items-center justify-center flex-shrink-0 ${isSoon ? "opacity-50" : ""}`}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M12 2L4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4z" stroke="#E8A33D" strokeWidth="1.6" fill="none" strokeLinejoin="round" />
+                            </svg>
+                          </div>
+                          <div className={isSoon ? "opacity-60" : undefined}>
+                            <div className="text-[13.5px] font-semibold text-skin-ink flex items-center gap-2">
+                              {t.label}
+                              {isSoon && (
+                                <span className="text-[10px] font-semibold uppercase tracking-wider bg-skin-cream border border-skin-border px-1.5 py-0.5 rounded-full text-skin-muted">
+                                  Snart
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11.5px] text-skin-muted mt-0.5 leading-[1.4]">{t.blurb}</div>
+                          </div>
+                        </>
+                      );
+                      if (isSoon) {
+                        return (
+                          <div
+                            key={t.href}
+                            role="menuitem"
+                            aria-disabled="true"
+                            className="flex items-start gap-3 p-3 rounded-[12px] cursor-not-allowed"
+                          >
+                            {inner}
+                          </div>
+                        );
+                      }
+                      return (
+                        <Link
+                          key={t.href}
+                          href={t.href}
+                          role="menuitem"
+                          className="flex items-start gap-3 p-3 rounded-[12px] no-underline hover:bg-skin-cream"
+                        >
+                          {inner}
+                        </Link>
+                      );
+                    })}
                   </div>
                 </>
               )}

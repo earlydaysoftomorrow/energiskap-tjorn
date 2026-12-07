@@ -59,7 +59,9 @@
   letter-spacing: 0.1em;
   color: var(--b-muted);
   margin-bottom: 4px;
+  transition: color 0.15s;
 }
+.brand:hover { color: var(--b-accent); }
 .header h1 { margin: 0; font-size: 28px; }
 .header p {
   margin: 6px 0 0;

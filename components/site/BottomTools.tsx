@@ -7,6 +7,7 @@ export const TOOL_LINKS = [
   {
     href: "/beredskap",
     label: "Beredskap",
+    status: "live" as const,
     icon: (
       <>
         <path
@@ -30,6 +31,7 @@ export const TOOL_LINKS = [
   {
     href: "/energikarta",
     label: "Energikarta",
+    status: "soon" as const,
     icon: (
       <>
         <path
@@ -39,22 +41,6 @@ export const TOOL_LINKS = [
           fill="none"
         />
         <circle cx="12" cy="11" r="3" stroke="currentColor" strokeWidth="1.6" fill="none" />
-      </>
-    ),
-  },
-  {
-    href: "/butik",
-    label: "Butik",
-    icon: (
-      <>
-        <path
-          d="M6 7h12l-1 11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 7z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          fill="none"
-          strokeLinejoin="round"
-        />
-        <path d="M9 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" strokeWidth="1.6" fill="none" />
       </>
     ),
   },
@@ -74,6 +60,31 @@ export function BottomTools() {
     >
       {TOOL_LINKS.map((l) => {
         const active = isActive(pathname, l.href);
+        const isSoon = l.status === "soon";
+        const inner = (
+          <>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" className="text-skin-accent">
+              {l.icon}
+            </svg>
+            <span className={`text-[10.5px] ${active ? "font-semibold text-skin-accent" : "font-medium text-skin-cream"}`}>
+              {l.label}
+              {isSoon && <span className="opacity-70"> · snart</span>}
+            </span>
+          </>
+        );
+
+        if (isSoon) {
+          return (
+            <div
+              key={l.href}
+              aria-disabled="true"
+              className="flex-1 flex flex-col items-center gap-1 py-2 opacity-45 cursor-not-allowed"
+            >
+              {inner}
+            </div>
+          );
+        }
+
         return (
           <Link
             key={l.href}
@@ -83,12 +94,7 @@ export function BottomTools() {
               active ? "bg-skin-accent/15" : ""
             }`}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" className="text-skin-accent">
-              {l.icon}
-            </svg>
-            <span className={`text-[10.5px] ${active ? "font-semibold text-skin-accent" : "font-medium text-skin-cream"}`}>
-              {l.label}
-            </span>
+            {inner}
           </Link>
         );
       })}

@@ -76,7 +76,7 @@ export default async function GroupDetail({ params }: { params: Promise<{ slug: 
     <div style={g.background_color ? { background: g.background_color } : undefined}>
       {editing && user && <AdminBar displayName={user.displayName} />}
       <div className="relative z-30">
-        <SiteNav variant="transparent" showDesktopTools signedIn={!!user} isAdmin={user?.role === "admin"} />
+        <SiteNav variant="solid" showDesktopTools signedIn={!!user} isAdmin={user?.role === "admin"} />
       </div>
       <div className="relative -mt-[88px] md:-mt-[100px]">
         <DetailHero
