@@ -51,12 +51,20 @@ export interface PostRow {
   title: string | null;
   body: string;
   image_path: string | null;
+  cover_image_path: string | null;
+  images: unknown;
   group_slug: string | null;
   published_at: string;
   activitypub_id: string | null;
   visibility: Visibility;
   created_at: string;
   updated_at: string;
+}
+
+export interface PostImage {
+  path: string;
+  alt?: string;
+  caption?: string;
 }
 
 export interface ProjectRow {

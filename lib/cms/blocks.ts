@@ -323,6 +323,24 @@ export const WIDTH_CONTAINER_CLASS: Record<ContentWidth, string> = {
 // ─── Activity extra images ───────────────────────────────────────────────────
 
 export interface ActivityImage { path: string; alt?: string; caption?: string }
+export interface PostImage { path: string; alt?: string; caption?: string }
+
+export function parsePostImages(raw: unknown): PostImage[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PostImage[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const i = item as { path?: unknown; alt?: unknown; caption?: unknown };
+    if (typeof i.path === "string" && i.path) {
+      out.push({
+        path: i.path,
+        alt: typeof i.alt === "string" ? i.alt : undefined,
+        caption: typeof i.caption === "string" ? i.caption : undefined,
+      });
+    }
+  }
+  return out;
+}
 
 export function parseActivityImages(raw: unknown): ActivityImage[] {
   if (!Array.isArray(raw)) return [];

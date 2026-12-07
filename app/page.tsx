@@ -4,7 +4,6 @@ import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Hero } from "@/components/home/Hero";
 import { HomeSections } from "@/components/home/HomeSections";
-import { HomeSectionsEditor } from "@/components/home/HomeSectionsEditor";
 import { BlockListEditor } from "@/components/cms/BlockListEditor";
 import { BlockRenderer } from "@/components/cms/BlockRenderer";
 import { PageLayoutSettings } from "@/components/admin/PageLayoutSettings";
@@ -99,8 +98,6 @@ export default async function HomePage() {
         ) : null}
 
         <HomeSections sections={sections} />
-
-        {editing && page && <HomeSectionsEditor pageId={page.id} initial={sections} />}
       </main>
       <SiteFooter />
       <BottomTools />

@@ -16,6 +16,11 @@ import { newId, type HomeSection, type HomeSectionType } from "@/lib/cms/blocks"
 interface Props {
   pageId: string;
   initial: HomeSection[];
+  /**
+   * När true: rendera endast listan + "lägg till"-knappen, utan aside-wrapper
+   * eller intro-rubrik. Används när editorn integreras i admin-sidan.
+   */
+  inline?: boolean;
 }
 
 const TYPE_LABEL: Record<HomeSectionType, string> = {
@@ -25,7 +30,7 @@ const TYPE_LABEL: Record<HomeSectionType, string> = {
   groups: "Grupper",
 };
 
-export function HomeSectionsEditor({ pageId, initial }: Props) {
+export function HomeSectionsEditor({ pageId, initial, inline = false }: Props) {
   const router = useRouter();
   const [sections, setSections] = useState<HomeSection[]>(initial);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
@@ -65,10 +70,10 @@ export function HomeSectionsEditor({ pageId, initial }: Props) {
     void persist(arrayMove(sections, oldIdx, newIdx));
   }
 
-  return (
-    <aside className="max-w-6xl mx-auto px-5 md:px-14 py-8 border-t border-skin-border">
-      <div className="bg-skin-cream border-2 border-dashed border-skin-ink rounded-[18px] p-5 md:p-6">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
+  const innerContent = (
+    <>
+      {!inline && (
+        <div className="flex items-start justify-between gap-3 flex-wrap mb-5">
           <div>
             <div className="text-xs font-semibold text-skin-muted uppercase tracking-[0.08em]">Admin</div>
             <h3 className="font-serif text-xl md:text-2xl font-semibold text-skin-ink">Startsidans sektioner</h3>
@@ -76,21 +81,36 @@ export function HomeSectionsEditor({ pageId, initial }: Props) {
           </div>
           <AddSectionMenu onAdd={add} />
         </div>
+      )}
+      {inline && (
+        <div className="flex justify-end mb-3">
+          <AddSectionMenu onAdd={add} />
+        </div>
+      )}
 
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-          <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-            <ul className="mt-5 flex flex-col gap-2">
-              {sections.map((s) => (
-                <SortableSectionRow
-                  key={s.id}
-                  section={s}
-                  onPatch={(p) => patch(s.id, p)}
-                  onRemove={() => remove(s.id)}
-                />
-              ))}
-            </ul>
-          </SortableContext>
-        </DndContext>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+          <ul className="flex flex-col gap-2">
+            {sections.map((s) => (
+              <SortableSectionRow
+                key={s.id}
+                section={s}
+                onPatch={(p) => patch(s.id, p)}
+                onRemove={() => remove(s.id)}
+              />
+            ))}
+          </ul>
+        </SortableContext>
+      </DndContext>
+    </>
+  );
+
+  if (inline) return <div>{innerContent}</div>;
+
+  return (
+    <aside className="max-w-6xl mx-auto px-5 md:px-14 py-8 border-t border-skin-border">
+      <div className="bg-skin-cream border-2 border-dashed border-skin-ink rounded-[18px] p-5 md:p-6">
+        {innerContent}
       </div>
     </aside>
   );

@@ -3,10 +3,19 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { ImageUpload } from "@/components/media/ImageUpload";
+import { publicUrl, transformedUrl } from "@/lib/media/storage";
 import type { PostKind } from "@/lib/types/database";
+import type { PostImage } from "@/lib/cms/blocks";
 
 interface Props {
   onClose: () => void;
+}
+
+function toLocalDateTimeInput(d: Date): string {
+  // "YYYY-MM-DDTHH:MM" i lokal tidszon, för <input type="datetime-local">
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function ComposePostDialog({ onClose }: Props) {
@@ -14,8 +23,20 @@ export function ComposePostDialog({ onClose }: Props) {
   const [kind, setKind] = useState<PostKind>("post");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [coverPath, setCoverPath] = useState<string | null>(null);
+  const [images, setImages] = useState<PostImage[]>([]);
+  const [publishedAt, setPublishedAt] = useState<string>(toLocalDateTimeInput(new Date()));
+  const [userId, setUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      const supabase = createClient();
+      const { data } = await supabase.auth.getUser();
+      setUserId(data.user?.id ?? null);
+    })();
+  }, []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -42,12 +63,17 @@ export function ComposePostDialog({ onClose }: Props) {
       return;
     }
 
-    const { error: insertError } = await supabase.from("posts").insert({
+    const payload = {
       author_id: userData.user.id,
       kind,
       title: title.trim() || null,
       body: body.trim(),
-    });
+      cover_image_path: coverPath,
+      images,
+      published_at: new Date(publishedAt).toISOString(),
+    };
+
+    const { error: insertError } = await supabase.from("posts").insert(payload);
 
     if (insertError) {
       setError(insertError.message);
@@ -59,6 +85,8 @@ export function ComposePostDialog({ onClose }: Props) {
     onClose();
     router.refresh();
   }
+
+  const coverUrl = coverPath ? transformedUrl(coverPath, { width: 800, height: 450, resize: "cover" }) : null;
 
   return (
     <div
@@ -134,6 +162,91 @@ export function ComposePostDialog({ onClose }: Props) {
             className="mt-1 w-full px-3.5 py-3 rounded-xl border border-skin-border bg-white text-skin-ink focus:outline-none focus:ring-2 focus:ring-skin-primary/40 resize-y"
             required
           />
+        </label>
+
+        {/* Utvald bild (cover) */}
+        <div className="block">
+          <span className="text-xs font-semibold text-skin-ink">Utvald bild (valfritt)</span>
+          <div className="mt-2 flex items-center gap-3">
+            {coverUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={coverUrl}
+                alt=""
+                className="w-28 h-20 rounded-lg object-cover border border-skin-border"
+              />
+            ) : (
+              <div className="w-28 h-20 rounded-lg bg-white border border-dashed border-skin-border flex items-center justify-center text-[11px] text-skin-muted">
+                Ingen bild
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              {userId && (
+                <ImageUpload
+                  pathPrefix={`posts/${userId}/cover`}
+                  label={coverPath ? "Byt bild" : "Lägg till bild"}
+                  onUploaded={(p) => setCoverPath(p)}
+                  compact
+                />
+              )}
+              {coverPath && (
+                <button
+                  type="button"
+                  onClick={() => setCoverPath(null)}
+                  className="text-[12px] text-skin-muted hover:text-skin-ink underline"
+                >
+                  Ta bort
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Extra bilder */}
+        <div className="block">
+          <span className="text-xs font-semibold text-skin-ink">Fler bilder (valfritt)</span>
+          <div className="mt-2 flex gap-2 flex-wrap items-center">
+            {images.map((img, i) => {
+              const u = publicUrl(img.path);
+              return (
+                <div key={`${img.path}-${i}`} className="relative">
+                  {u && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={u} alt="" className="w-16 h-16 object-cover rounded border border-skin-border" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setImages(images.filter((_, idx) => idx !== i))}
+                    aria-label="Ta bort"
+                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-skin-ink text-skin-cream text-xs"
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
+            {userId && (
+              <ImageUpload
+                pathPrefix={`posts/${userId}/extra`}
+                label="+ Bild"
+                onUploaded={(p) => setImages((prev) => [...prev, { path: p }])}
+                compact
+              />
+            )}
+          </div>
+        </div>
+
+        <label className="block">
+          <span className="text-xs font-semibold text-skin-ink">Publiceringsdatum</span>
+          <input
+            type="datetime-local"
+            value={publishedAt}
+            onChange={(e) => setPublishedAt(e.target.value)}
+            className="mt-1 w-full px-3.5 py-3 rounded-xl border border-skin-border bg-white text-skin-ink focus:outline-none focus:ring-2 focus:ring-skin-primary/40"
+          />
+          <span className="text-[11px] text-skin-muted mt-1 block">
+            Sätt framåt i tiden för schemaläggning, eller bakåt om du efter­registrerar något.
+          </span>
         </label>
 
         {error && (
